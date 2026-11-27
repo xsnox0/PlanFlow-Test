@@ -1,0 +1,45 @@
+PlanFlow TEST ORTAMI
+====================
+
+Bu paket gerçek PlanFlow sunucusuna (64.226.85.170) HİÇBİR ŞEY GÖNDERMEZ.
+Arayüzdeki sunucu adresi localhost'a çevrildi; arka uç da sahte bir test
+sunucusudur ve tamamen senin bilgisayarında çalışır.
+
+Çalıştırma
+----------
+1) Node.js kurulu olmalı (https://nodejs.org, LTS sürüm).
+2) Windows: BASLAT.bat'a çift tıkla.   Mac/Linux: ./baslat.sh
+3) Tarayıcıda http://localhost:8080 açılır.
+4) Giriş: HERHANGİ bir e-posta + HERHANGİ bir şifre (ör. test@test.com / 1234).
+   Her hesap admin yetkili açılır.
+
+Gerçek sistemden veri almak
+---------------------------
+1) Test ortamı açıksa kapat (BASLAT penceresinde Ctrl+C).
+2) VERI-AKTAR.bat'a çift tıkla (Mac/Linux: ./veri-aktar.sh).
+3) Gerçek PlanFlow e-posta ve şifreni gir.
+4) Araç listeleri okur ve test-veri.json'a yazar. Sonra BASLAT.bat ile aç.
+
+Güvenlik:
+- Araç gerçek sunucuya giriş dışında YALNIZCA okuma istekleri gönderir
+  (…:get_all / …:list ve REST'te sadece GET). Ekleme, düzenleme, silme
+  isteği gönderemez; kodda bunu engelleyen bir kontrol var.
+- Kullanıcı şifre hash'leri ve token alanları aktarılırken silinir.
+- Eski test verisi test-veri.yedek-....json olarak yedeklenir.
+- Verileri tekrar güncellemek için aracı yeniden çalıştırman yeterli.
+- Aktarılan gerçek kullanıcıların e-postasıyla da girebilirsin; test
+  ortamında şifre sorulmaz ve herkes admin olarak açılır.
+
+Veriler
+-------
+- Eklediğin her şey test-sunucu/test-veri.json dosyasında saklanır.
+- Her şeyi sıfırlamak için: sunucuyu kapat, test-veri.json'u sil.
+- VERI-AKTAR çalıştırılmadıysa veritabanı BOŞTUR.
+
+Sınırlar
+--------
+- Bu, gerçek arka ucun bir taklididir. Ekle/listele/düzenle/sil işlemleri
+  genel olarak çalışır, ama gerçek iş kuralları (stok düşme, iş emri rotası
+  hesapları, PDF/Excel üretimi, CAM/CMM/Ballooning analizleri, yedekleme vb.)
+  yoktur; bu ekranlar boş sonuç döner.
+- Portlar: arayüz 8080, test API 5000.

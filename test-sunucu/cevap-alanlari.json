@@ -1,0 +1,813 @@
+{
+ "auth:register_response": {
+  "user": null,
+  "access_token": null,
+  "refresh_token": null
+ },
+ "auth:login_response": {
+  "user": null,
+  "access_token": null,
+  "refresh_token": null
+ },
+ "auth:refresh_response": {
+  "access_token": null
+ },
+ "auth:me_response": {
+  "user": null
+ },
+ "order:get_all_response": {
+  "orders": null
+ },
+ "order:get_response": {
+  "order": null
+ },
+ "order:create_response": {
+  "order": null
+ },
+ "order:update_response": {
+  "order": null
+ },
+ "order:delete_response": {
+  "order_id": null,
+  "workorders": "arr",
+  "workorder_count": null,
+  "status": null
+ },
+ "order:change_status_response": {
+  "order": null
+ },
+ "order_item:add_note_response": {
+  "order": null,
+  "note": null
+ },
+ "order_item:get_notes_response": {
+  "notes": "arr",
+  "order_no": null,
+  "line_number": null
+ },
+ "user:get_all_response": {
+  "users": "arr"
+ },
+ "user:delete_response": {
+  "user_id": null
+ },
+ "user:search_response": {
+  "users": "arr"
+ },
+ "role:get_all_response": {
+  "roles": "arr"
+ },
+ "role:create_response": {
+  "role": null
+ },
+ "role:update_response": {
+  "role": null
+ },
+ "role:delete_response": {
+  "role_id": null
+ },
+ "contractor:get_all_response": {
+  "contractors": null
+ },
+ "contractor:get_all_with_stats_response": {
+  "contractors": null
+ },
+ "contractor:get_response": {
+  "contractor": null
+ },
+ "contractor:create_response": {
+  "contractor": null
+ },
+ "contractor:update_response": {
+  "contractor": null
+ },
+ "contractor:delete_response": {
+  "contractor_id": null
+ },
+ "contractor:search_response": {
+  "contractors": null
+ },
+ "department:get_all_response": {
+  "departments": null
+ },
+ "department:get_response": {
+  "department": null
+ },
+ "department:get_tree_response": {
+  "tree": null
+ },
+ "department:create_response": {
+  "department": null
+ },
+ "department:update_response": {
+  "department": null
+ },
+ "department:delete_response": {
+  "department_id": null
+ },
+ "department:set_manager_response": {
+  "department": null
+ },
+ "department:remove_manager_response": {
+  "department": null
+ },
+ "operation:get_all_response": {
+  "operations": null
+ },
+ "operation:create_response": {
+  "operation": null
+ },
+ "operation:update_response": {
+  "operation": null
+ },
+ "operation:delete_response": {
+  "operation_id": null
+ },
+ "material:get_all_response": {
+  "materials": "arr"
+ },
+ "material:create_response": {
+  "material": null
+ },
+ "material:update_response": {
+  "material": null
+ },
+ "material:delete_response": {
+  "material_id": null
+ },
+ "machine:get_all_response": {
+  "machines": "arr"
+ },
+ "order_sheet:list_response": {
+  "sheets": "arr",
+  "order_fields": "arr"
+ },
+ "order_sheet:rows_response": {
+  "rows": "arr"
+ },
+ "order_sheet:create_response": {
+  "sheet": null
+ },
+ "order_sheet:update_response": {
+  "sheet": null
+ },
+ "order_sheet:open_response": {
+  "sheet": null
+ },
+ "order_sheet:patch_response": {
+  "sheet_id": null,
+  "version": null
+ },
+ "order_sheet:delete_response": {
+  "sheet_id": null
+ },
+ "order_sheet:duplicate_response": {
+  "sheet": null
+ },
+ "order_sheet:share_response": {
+  "sheet": null
+ },
+ "order_sheet:users_response": {
+  "users": "arr"
+ },
+ "machine:factory_summary_response": {
+  "summary": "obj"
+ },
+ "machine:factory_history_response": {
+  "history": "obj"
+ },
+ "machine:finish_job_response": {
+  "machines": null
+ },
+ "machine:activity_logs_response": {
+  "machine_id": null,
+  "logs": null
+ },
+ "machine:completed_jobs_response": {
+  "machine_id": null,
+  "jobs": null
+ },
+ "machine:performance_response": {
+  "machine_id": null,
+  "performance": null
+ },
+ "file:list_response": {
+  "files": null
+ },
+ "file:search_response": {
+  "files": null
+ },
+ "file:list_folders_response": {
+  "folders": null,
+  "files": null,
+  "current_path": null
+ },
+ "workorder:get_all_response": {
+  "work_orders": "arr"
+ },
+ "workorder:get_response": {
+  "work_order": null
+ },
+ "workorder:create_response": {
+  "work_order": null,
+  "sub_work_orders": null
+ },
+ "workorder:update_response": {
+  "work_order": null,
+  "warnings": "arr"
+ },
+ "workorder:delete_response": {
+  "work_order_id": null,
+  "deleted_child_ids": "arr"
+ },
+ "workorder:duplicate_response": {
+  "work_order": null,
+  "sub_work_orders": "arr"
+ },
+ "workorder:change_status_response": {
+  "work_order": null
+ },
+ "subcontractor:get_all_response": {
+  "subcontractors": "arr"
+ },
+ "subcontractor:create_response": {
+  "subcontractor": null
+ },
+ "subcontractor:update_response": {
+  "subcontractor": null
+ },
+ "subcontractor:delete_response": {
+  "subcontractor_id": null
+ },
+ "supplier:get_all_response": {
+  "suppliers": null
+ },
+ "supplier:create_response": {
+  "supplier": null
+ },
+ "supplier:update_response": {
+  "supplier": null
+ },
+ "supplier:delete_response": {
+  "supplier_id": null
+ },
+ "purchase:get_all_response": {
+  "requests": null
+ },
+ "purchase:get_cancelled_response": {
+  "requests": "arr"
+ },
+ "purchase:create_response": {
+  "request": null,
+  "istek_id": null
+ },
+ "purchase:update_status_response": {
+  "request": null
+ },
+ "purchase:update_response": {
+  "istek_id": null,
+  "request": null
+ },
+ "purchase:delete_response": {
+  "request_id": null,
+  "istek_id": null
+ },
+ "workorder:start_step_response": {
+  "work_order": null
+ },
+ "workorder:queue_step_response": {
+  "work_order": null
+ },
+ "workorder:pause_step_response": {
+  "work_order": null
+ },
+ "workorder:complete_step_response": {
+  "work_order": null,
+  "already_completed": null
+ },
+ "workorder:yasam_durumlari_response": {
+  "durumlar": "obj",
+  "kalemler": "arr"
+ },
+ "workorder:add_note_response": {
+  "notes": null,
+  "work_order": null
+ },
+ "workorder:get_notes_response": {
+  "notes": "arr",
+  "work_order_id": null
+ },
+ "workorder:create_sub_response": {
+  "work_order": null,
+  "parent_work_order": null
+ },
+ "shape:get_all_response": {
+  "data": null
+ },
+ "shape:create_response": {
+  "data": null
+ },
+ "shape:update_response": {
+  "data": null
+ },
+ "shape:delete_response": {
+  "_id": null,
+  "id": null
+ },
+ "quality_control:get_all_response": {
+  "quality_controls": null
+ },
+ "quality_control:get_pending_response": {
+  "quality_controls": null
+ },
+ "quality_control:get_by_id_response": {
+  "quality_control": null
+ },
+ "quality_control:get_part_folder_response": {
+  "qc_id": null,
+  "work_order_no": null,
+  "part_folder": "obj"
+ },
+ "quality_control:get_kunye_response": {
+  "quality_controls": "arr",
+  "quality_control": null,
+  "anahtar": null,
+  "kunye": "arr"
+ },
+ "quality_control:create_response": {
+  "quality_controls": "arr",
+  "quality_control": null
+ },
+ "quality_control:update_item_response": {
+  "quality_control": null
+ },
+ "quality_control:update_item_samples_response": {
+  "quality_control": null
+ },
+ "quality_control:add_batch_response": {
+  "quality_control": null
+ },
+ "quality_control:complete_response": {
+  "quality_control": null
+ },
+ "quality_control:revert_item_approval_response": {
+  "quality_control": null
+ },
+ "quality_control:update_irsaliye_response": {
+  "quality_control": null
+ },
+ "quality_control:add_attachment_response": {
+  "quality_control": null
+ },
+ "quality_control:remove_attachment_response": {
+  "quality_control": null
+ },
+ "quality_control:get_purchases_response": {
+  "purchases": null
+ },
+ "quality_control:partition_response": {
+  "quality_control": null
+ },
+ "quality_control:create_batch_response": {
+  "quality_control": null
+ },
+ "aselsan:parse_pdf_response": {
+  "order_data": null,
+  "raw_result": null
+ },
+ "shipment:get_all_response": {
+  "shipments": null,
+  "milat_sevk_bazi": "obj"
+ },
+ "shipment:get_response": {
+  "shipment": null
+ },
+ "shipment:get_by_order_response": {
+  "shipments": null
+ },
+ "shipment:create_response": {
+  "shipment": null
+ },
+ "shipment:update_response": {
+  "shipment": null
+ },
+ "shipment:update_status_response": {
+  "shipment": null
+ },
+ "shipment:delete_response": {
+  "shipment_id": null
+ },
+ "shipment:subcontractor:get_all_response": {
+  "shipments": null
+ },
+ "shipment:subcontractor:get_response": {
+  "shipment": null
+ },
+ "shipment:subcontractor:create_response": {
+  "shipment": null
+ },
+ "shipment:subcontractor:receive_batch_response": {
+  "result": null
+ },
+ "inspection:delete_response": {
+  "inspection_id": null
+ },
+ "inspection:get_all_response": {
+  "inspections": "arr",
+  "work_order_attachments_map": null,
+  "work_order_attachment_deletions_map": null
+ },
+ "inspection:get_pending_response": {
+  "inspections": "arr"
+ },
+ "inspection:get_by_id_response": {
+  "inspection": null
+ },
+ "inspection:get_by_work_order_response": {
+  "inspections": "arr"
+ },
+ "inspection:get_by_machine_response": {
+  "inspections": "arr"
+ },
+ "inspection:request_response": {
+  "inspection": null
+ },
+ "inspection:cancel_response": {
+  "inspection_id": null
+ },
+ "inspection:claim_response": {
+  "inspection": null
+ },
+ "inspection:release_claim_response": {
+  "inspection": null
+ },
+ "inspection:start_review_response": {
+  "inspection": null
+ },
+ "inspection:approve_response": {
+  "sonraki_adim": null,
+  "inspection": null
+ },
+ "inspection:revert_approval_response": {
+  "inspection": null
+ },
+ "inspection:reject_scrap_response": {
+  "inspection": null
+ },
+ "inspection:reject_rework_response": {
+  "inspection": null
+ },
+ "inspection:add_measurement_response": {
+  "inspection": null
+ },
+ "inspection:get_statistics_response": {
+  "statistics": null
+ },
+ "inspection:update_gauge_tolerance_response": {
+  "inspection": null
+ },
+ "inspection:add_gauge_response": {
+  "inspection": null
+ },
+ "inspection:get_part_notes_response": {
+  "part_number": null,
+  "notes": "arr"
+ },
+ "inspection:add_part_note_response": {
+  "part_number": null,
+  "notes": "arr"
+ },
+ "inspection:delete_part_note_response": {
+  "part_number": null,
+  "notes": "arr"
+ },
+ "folder_note:get_response": {
+  "folder_name": null,
+  "notes": "arr",
+  "folder_key": null
+ },
+ "folder_note:add_response": {
+  "folder_name": null,
+  "notes": null,
+  "folder_key": null
+ },
+ "folder_note:update_response": {
+  "folder_name": null,
+  "notes": null,
+  "folder_key": null
+ },
+ "folder_note:delete_response": {
+  "folder_name": null,
+  "notes": null,
+  "folder_key": null
+ },
+ "inspection:delete_attachment_response": {
+  "work_order_id": null,
+  "deleted_paths": "arr",
+  "work_order_attachments": "arr",
+  "work_order_attachment_deletions": "arr",
+  "inspection_id": null
+ },
+ "activity_log:get_all_response": {
+  "logs": "arr",
+  "pagination": null
+ },
+ "activity_log:statistics_response": {
+  "statistics": null
+ },
+ "activity_log:resource_history_response": {
+  "history": "arr"
+ },
+ "smartquote:get_all_response": {
+  "smartquotes": null
+ },
+ "smartquote:get_response": {
+  "smartquote": null
+ },
+ "smartquote:delete_response": {
+  "smartquote_id": null
+ },
+ "smartquote:analyze_response": {
+  "smartquote": null,
+  "processing_time": null,
+  "analysis_summary": null,
+  "smartquote_id": null
+ },
+ "smartquote:analyze_batch_response": {
+  "summary": null,
+  "results": "arr"
+ },
+ "smartquote_material:get_all_response": {
+  "materials": null,
+  "pagination": null
+ },
+ "smartquote_material:get_response": {
+  "material": null
+ },
+ "smartquote_material:create_response": {
+  "material": null
+ },
+ "smartquote_material:update_response": {
+  "material": null
+ },
+ "smartquote_material:delete_response": {
+  "material_id": null
+ },
+ "smartquote_material:add_aliases_response": {
+  "material": null
+ },
+ "smartquote_material:remove_alias_response": {
+  "material": null
+ },
+ "smartquote_material:get_categories_response": {
+  "categories": null
+ },
+ "cmm:get_all_response": {
+  "analyses": null,
+  "pagination": null
+ },
+ "cmm:get_response": {
+  "analysis": null
+ },
+ "cmm:delete_response": {
+  "analysis_id": null
+ },
+ "cmm:stats_response": {
+  "stats": null
+ },
+ "gauge:get_all_response": {
+  "gauges": "arr"
+ },
+ "gauge:create_response": {
+  "gauge": null
+ },
+ "gauge:update_response": {
+  "gauge": null
+ },
+ "gauge:delete_response": {
+  "gauge_id": null
+ },
+ "material_density:get_all_response": {
+  "densities": null
+ },
+ "material_density:create_response": {
+  "density": null
+ },
+ "material_density:update_response": {
+  "density": null
+ },
+ "material_density:delete_response": {
+  "density_id": null
+ },
+ "timeline:work_order_response": {
+  "events": null,
+  "work_order_id": null,
+  "work_order_no": null,
+  "product_name": null,
+  "product_code": null,
+  "status": null,
+  "quantity": null,
+  "completed_quantity": null,
+  "due_date": null,
+  "total_steps": null,
+  "completed_steps": null,
+  "active_step": null,
+  "total_events": null
+ },
+ "hall:get_all_response": {
+  "halls": "arr"
+ },
+ "workorder:get_by_hall_response": {
+  "work_orders": "arr",
+  "hall_machines": null,
+  "hall_sets": null
+ },
+ "workorder:update_image_response": {
+  "work_order": null
+ },
+ "workorder:update_hall_status_response": {
+  "work_order": null
+ },
+ "board:special_queue_response": {
+  "op_code": null,
+  "work_orders": "arr"
+ },
+ "board:special_receipt_response": {
+  "work_order_id": null,
+  "card": null,
+  "op_code": null
+ },
+ "board:qc_done_move_response": {
+  "hedef_hol_kodu": null,
+  "kaynak_hol_kodu": null,
+  "work_order_id": null
+ },
+ "board:special_complete_response": {
+  "inspection_qty": null,
+  "op_code": null,
+  "work_order_id": null
+ },
+ "board:zm_index_response": {
+  "work_order_id": null,
+  "kareler": "arr",
+  "atilan": null
+ },
+ "stock:get_all_response": {
+  "length": null
+ },
+ "board:join_response": {
+  "work_order_id": null
+ },
+ "board:leave_response": {
+  "work_order_id": null
+ },
+ "board:get_response": {
+  "state": "obj"
+ },
+ "board:card_create_response": {
+  "card": null,
+  "event": null
+ },
+ "board:card_move_response": {
+  "card": null,
+  "event": null,
+  "metrics": null
+ },
+ "board:card_reorder_response": {
+  "card": null,
+  "event": null,
+  "metrics": null
+ },
+ "board:card_status_toggle_response": {
+  "card": null,
+  "card_id": null,
+  "requested_status": null,
+  "machine_code": null,
+  "conflicts": "arr",
+  "event": null
+ },
+ "board:card_edit_response": {
+  "card": null,
+  "event": null
+ },
+ "board:card_delete_response": {
+  "card_id": null,
+  "event": null
+ },
+ "board:fire_add_response": {
+  "card": null,
+  "card_id": null,
+  "event": null
+ },
+ "board:card_partial_complete_response": {
+  "card": null,
+  "source_card_id": null,
+  "source_remaining": null,
+  "event": null
+ },
+ "board:card_split_response": {
+  "new_card": null,
+  "source_card": null,
+  "event": null
+ },
+ "board:card_merge_response": {
+  "card": null,
+  "source_card_ids": "arr",
+  "event": null
+ },
+ "board:quality_check_response": {
+  "created_cards": "arr",
+  "source_card_id": null,
+  "source_remaining": null,
+  "event": null
+ },
+ "board:link_toggle_response": {
+  "card": null
+ },
+ "board:message_send_response": {
+  "message": null
+ },
+ "board:message_list_response": {
+  "work_order_id": null,
+  "messages": null,
+  "unread_count": null
+ },
+ "board:message_mark_read_response": {
+  "work_order_id": null,
+  "unread_count": null
+ },
+ "board:raw_material_attach_response": {
+  "raw_material_meta": null
+ },
+ "board:raw_material_lot_create_response": {
+  "lots": null,
+  "lot": null
+ },
+ "board:raw_material_lot_verim_response": {
+  "lots": null
+ },
+ "board:raw_material_lot_edit_response": {
+  "lots": null
+ },
+ "board:raw_material_lot_delete_response": {
+  "lots": null,
+  "lot_id": null
+ },
+ "board:hazir_urun_stok_response": {
+  "card_id": null,
+  "parti_ids": null,
+  "lots": null,
+  "ozet": null
+ },
+ "board:raw_material_lot_assign_response": {
+  "card_id": null,
+  "parti_ids": null,
+  "lots": null
+ },
+ "board:quality_approval_record_response": {
+  "approvals": null,
+  "approval": null
+ },
+ "board:quality_approval_list_response": {
+  "approvals": null
+ },
+ "board:machine_downtime_start_response": {
+  "downtime": null
+ },
+ "board:machine_downtime_end_response": {
+  "downtime": null
+ },
+ "board:machine_downtime_list_response": {
+  "items": null
+ },
+ "board:set_plan_date_response": {
+  "step_sequence": null,
+  "plan_date": null
+ },
+ "board:metrics_refresh_response": {
+  "work_order_id": null,
+  "metrics": null,
+  "presence": null,
+  "ticker": null,
+  "server_time": null
+ },
+ "notification:get_all_response": {
+  "notifications": null,
+  "unread_count": null
+ },
+ "notification:unread_count_response": {
+  "unread_count": null
+ },
+ "notification:mark_read_response": {
+  "unread_count": null
+ },
+ "notification:mark_all_read_response": {
+  "unread_count": null
+ },
+ "notification:delete_response": {
+  "unread_count": null
+ },
+ "notification:join_response": {
+  "room": null
+ }
+}

@@ -1,0 +1,22 @@
+# --- Gerçek şirket verisi: GitHub'a GİTMEZ ---
+# test verisi (müşteri, kişi, parça bilgisi) ve "Veri Çek"in aldığı yedekler
+test-sunucu/test-veri.json
+test-sunucu/test-veri*.json
+# iş emri fotoğrafları / ekleri ve test ortamında yüklenen dosyalar
+test-sunucu/dosyalar/
+test-sunucu/yuklemeler/
+# gerçek sistemden ekran görüntüleri (müşteri adı, iş emri, çalışan adları içeriyor)
+tasarim-ornekleri/*.png
+tasarim-ornekleri/*.jpg
+
+# --- Yedekler (yerelde kalır) ---
+*.yedek-*
+
+# --- Kurulumla gelenler (npm install) ---
+# Not: planflow-web/assets/node_modules arayüzün ikon fontlarıdır, GİDER.
+/test-sunucu/node_modules/
+
+# --- Sistem ---
+Thumbs.db
+Desktop.ini
+.DS_Store
