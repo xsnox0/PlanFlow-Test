@@ -20,7 +20,7 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
 |---|---|
 | `planflow-web/` | Derlenmiş Expo / React Native Web arayüzü. **Kaynak kod ve source map yok.** |
 | `planflow-web/_expo/static/js/web/AppEntry-145370556c156103eb725767540a0898.js` | Tek paket dosyası (~19,7 MB). Tüm düzenlemeler burada. |
-| `planflow-web/index.html` | Paketi yükler. Script adresindeki `?v=...` önbellek kırıcı (şu an `?v=20261127-vericek5`). |
+| `planflow-web/index.html` | Paketi yükler. Script adresindeki `?v=...` önbellek kırıcı (şu an `?v=20261129-sebep1`). |
 | `test-sunucu/test-sunucu.js` | Sahte arka uç (Express + socket.io). API 5000, arayüz 8080. Genel `handle()` işleyicisi + özel eklemeler. |
 | `test-sunucu/akis-tahtasi.js` | **Yeni.** Akış Tahtası (`board:*`) ve kalite kararı (`inspection:claim/approve/...`) işleyicileri. |
 | `test-sunucu/veri-aktar.js` | Gerçek sunucudan **yalnızca okuyarak** veri çeker (`aktar()` fonksiyonu). Hem `VERI-AKTAR.bat` hem "Veri Çek" ekranı kullanır. |
@@ -87,7 +87,32 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
   1. `akis-tahtasi-paket-yamasi.js`: Görev 2–4 (19 düzenleme: modül 4381, 4397, 4398, 4408).
   2. `veri-cek-yamasi.js`: "Veri Çek" sayfası (1745, 1746, yeni 4661).
   3. `dosya-yonetimi-gizle.js`: "Dosya Yönetimi"ni menüden gizler (1745).
-  - **Uygulama sırası:** 1 → 2 → 3.
+  4. `veri-cek-secim-yamasi.js`: "Veri Çek" sayfasına onay kutuları (4661). 2'den sonra uygulanır.
+  5. `kalite-karti-kucult.js`: Akış Tahtası kalite kartı normal üretim kartı tasarımında (4398).
+     - Durum rozeti adet satırının sağında ("PLAN DIŞI" yeri). Etiket satırı (tezgah yok / tezgah / kişi) normal karttaki gibi.
+     - Sarı/mavi/yeşil zemin kaldırıldı. Düz çerçeve, "bekliyor" kesik çizgisi yok. Sol şerit rozet renginde (sarı → turuncu, mavi, yeşil, kırmızı).
+     - "Kalite ← operasyon" satırı ve not gizli. Diğer kartlar değişmez.
+     - Yeniden işlem kartı (`yeniden_islem: true`) da aynı: "Yeniden işlem" rozeti adet satırında, "Kalite ← …" satırı ve not ("Yeniden işlem · INS-…") gizli. Zemin ve şerit normal kart gibi.
+     - 5 değişince zincir yeniden kurulur: `yedek-20261129-1310` → 5 → 6. Önceki hal: `yedek-20261129-1325`.
+  6. `orta-tus-yeni-sekme.js`: Farenin orta tuşu yeni sekmede açar (1744 yönlendirici + dinleyici, 1736 socket.io emit).
+     - Arayüzde gerçek `<a href>` yok, bu yüzden orta tuş hiçbir yerde çalışmıyordu.
+     - Orta tuş, imleci el işareti olan öğeye uygulama içinde sahte bir sol tıklama gönderir (`window.__pfYeniSekme` işareti açıkken). Yönlendirici (`R`) çağrılırsa adres `window.open(_blank)` ile açılır, sekme yerinde kalır. İşaret 400 ms açık kalır.
+     - Bu tıklama sürerken (eşzamanlı kısım) socket emit ve GET dışı fetch engellenir; orta tuş işlem yapamaz.
+     - Gerçek bağlantı ve yazı alanlarında tarayıcı davranışı korunur. Tıklanabilir öğede otomatik kaydırma simgesi çıkmaz.
+     - Denendi: kenar çubuğu (Siparişler → `/orders`), Akış Tahtası geri butonu (`/uretim-holleri`) yeni sekmede açıldı. Kart "tamamlandı" noktasında sunucuya olay gitmedi, kart değişmedi.
+     - Sınır: Bir butonun işleyicisi sunucuya göndermeden önce ekranda bir şey açıyorsa (pencere, menü), orta tuşta da açılır. Sayfa geçişi 400 ms'den geç olursa mevcut sekmede olur.
+  7. `tezgah-kalite-fire.js`: Kalitede tezgah yok, firede tezgah var (4398, 4408).
+     - Kalite kartı: kartta tezgah etiketi / "tezgah yok" yok. Pencerede Tezgah, Hol satırı ve Atama'daki Tezgah seçimi yok.
+     - Fire kartı: etiket satırı görünür (tezgah adı + hol, kişi). Tezgah yoksa "tezgah yok".
+     - Sunucu (`akis-tahtasi.js`): kalite kartında `board:card_edit` `machine_id` yok sayılır. Kısmi tamamlamada açılan fire kartı tezgah/kişiyi kaynak karttan alır.
+     - Gerçek sistemden gelen 4 fire kartından 3'ünde tezgah bilgisi yok; bunlarda "tezgah yok" görünür.
+  8. `kaliteye-gonder-sebep.js`: "Kaliteye gönder"de isteğe bağlı sebep (4408).
+     - Buton artık hemen göndermez. Pencerede sarı bir alan açılır: sebep kutusu (en çok 300 karakter), "Vazgeç" / "Kaliteye gönder". Enter gönderir, Esc kapatır. Boş bırakılırsa sebepsiz gider.
+     - İstek `board:quality_check { ..., kaliteye_gonder: true, sebep }`.
+     - Sunucu (`akis-tahtasi.js`): sebep muayeneye (`issue_description` sonuna "· Sebep: …", ayrıca `sebep` alanı, ilk log), kalite kartına (`kalite_sebep`, notu) ve hareket olayına yazılır.
+     - Kalite kartının penceresinde "Sebep" satırı görünür (kalite durumunun altında).
+     - Gönderme veri kopyasıyla hazırlık sunucusunda denendi (sebepli/sebepsiz). Gerçek ekranda yalnızca alan açıldı ve Vazgeç denendi.
+  - **Uygulama sırası:** 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8. 5'ten önceki hal: `AppEntry...js.yedek-20261129-1310`. 6'dan önceki hal: `yedek-20261129-1317`. 7'den önceki hal (ve `akis-tahtasi.js`): `yedek-20261129-1336`. 8'den önceki hal (ve `akis-tahtasi.js`): `yedek-20261129-1537`.
   - `AppEntry...js.yedek-20261127-1559` = 1. yama uygulanmış hal. 2 ve 3 bunun üstüne uygulandı (doğrulandı).
   - Orijinal pakete (`.yedek-20261127-1534`) baştan 1→2→3 zinciri olarak **doğrulanmadı**.
 
@@ -143,7 +168,7 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
 
   | Durum | Renk | Ne zaman |
   |---|---|---|
-  | Bekliyor | sarı | ilk gönderildiğinde |
+  | İnceleme Bekliyor | sarı | ilk gönderildiğinde (yazı 2026-11-29'da "Bekliyor"dan değişti; `KALITE_DURUM`, `syncKaliteCards()` eski yazılı kartları da yeniler) |
   | İnceleniyor | mavi | kaliteci görevi üzerine alınca (claim) |
   | Onaylandı | yeşil | onaylanınca |
 
@@ -175,6 +200,13 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
   - Okunamayanlarda test kartları korunur.
   - Eski veri `test-veri.yedek-<zaman>.json` olarak yedeklenir.
   - Durdur indirme aşamasında basılırsa o ana kadar çekilen veri yazılır. Daha erken basılırsa hiçbir şey yazılmaz.
+- **Seçerek çekme (2026-11-29):** Sayfada onay kutuları var. Kullanıcı hangi listelerin ve ek verilerin (Akış Tahtası, fotoğraflar, diğer ekran verileri) çekileceğini seçer.
+  - Seçenekler: `veri-aktar.js` → `SECENEKLER`. Sunucu `GET /test/veri-cek/secenekler` ile verir. `POST /test/veri-cek` gövdesinde `secim` dizisi gelir; gelmezse hepsi çekilir.
+  - **Yalnızca çekilen koleksiyonlar değişir.** Seçilmeyenler ve okunamayanlar eski haliyle kalır (`{ ...db, ...cekilen }`). Önceden tam çekişte eski koleksiyonlar silinirdi.
+  - Akış Tahtası seçilirse İş emirleri de çekilir (sayfada otomatik işaretlenir, sunucu da zorlar).
+  - Fotoğraf yolları mevcut veri + çekilen veride aranır.
+  - Seçim tarayıcıda hatırlanır (`localStorage.veriCekSecim`).
+  - Sahte kaynakla hazırlık kopyasında denendi (yalnız sipariş, yalnız Akış Tahtası, seçimsiz, boş seçim). Gerçek sunucuyla denenmedi.
 - **Dosya Yönetimi:** Klasör ağacı ve dosyaları artık **çekilmiyor** (`klasorler = false`). Menüden de gizlendi. Önceden inen Dosya Yönetimi dosyaları silindi.
 - **Veri Çek'i güvenli test etme:**
   - Sahte bir socket.io kaynağı yaz (giriş, `:get_all`, `board:get`, `GET /api/files/download/` cevaplasın).
@@ -192,7 +224,7 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
 | `veri-aktar.js` | `1559` (orijinal), `1618`, `1635`, `1710` | |
 | `test-veri.json` | `test-veri.json.yedek-20261127-1534` (Görev 1 öncesi) | "Veri Çek" kendi yedeklerini `test-veri.yedek-<ms>.json` olarak alır. |
 
-Ekler 2026-11-27 tarihli, `yedek-20261127-HHMM` biçiminde. Geri dönmek için sunucuyu durdur, yedeği asıl adın üzerine kopyala, `index.html` `?v=` değerini artır.
+Ekler 2026-11-27 tarihli, `yedek-20261127-HHMM` biçiminde. Yeni bilgisayarda (2026-11-29) seçerek çekme öncesi: `AppEntry`, `index.html`, `test-sunucu.js`, `veri-aktar.js` için `yedek-20261129-1255`. Eski yedekler repoda yok. Geri dönmek için sunucuyu durdur, yedeği asıl adın üzerine kopyala, `index.html` `?v=` değerini artır.
 
 ## Test edilenler
 

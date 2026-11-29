@@ -43,6 +43,28 @@ const REST_GET = [
   '/api/rezervasyon', '/api/cam/analyses', '/api/cam/stats', '/api/ballooning/sessions', '/api/ballooning/stats', '/api/variation/stats',
 ];
 
+// "Veri Çek" ekranındaki onay kutuları: kullanıcı hangi verilerin çekileceğini seçer.
+// anahtar: OKUMA_LISTESI'ndeki olay adı ya da ek veri ('board', 'dosyalar', 'rest').
+// gerekli: bu seçenek seçilince otomatik çekilen başka bir seçenek.
+const LISTE_ADLARI = {
+  'role:get_all': 'Roller', 'user:get_all': 'Kullanıcılar', 'department:get_all': 'Departmanlar',
+  'order:get_all': 'Siparişler', 'order_sheet:list': 'Sipariş tabloları', 'workorder:get_all': 'İş emirleri',
+  'operation:get_all': 'Operasyonlar', 'machine:get_all': 'Tezgahlar', 'hall:get_all': 'Üretim holleri',
+  'contractor:get_all': 'Yükleniciler', 'subcontractor:get_all': 'Fasoncular', 'supplier:get_all': 'Tedarikçiler',
+  'material:get_all': 'Malzemeler', 'material_density:get_all': 'Malzeme yoğunlukları', 'shape:get_all': 'Şekiller',
+  'stock:get_all': 'Stok', 'purchase:get_all': 'Satın alma', 'quality_control:get_all': 'Kalite kontrol',
+  'inspection:get_all': 'Kalite görevleri (muayene)', 'gauge:get_all': 'Ölçü aletleri', 'cmm:get_all': 'CMM',
+  'shipment:get_all': 'Sevkiyatlar', 'shipment:subcontractor:get_all': 'Fason sevkiyatları',
+  'smartquote:get_all': 'Teklifler', 'smartquote_material:get_all': 'Teklif malzemeleri',
+  'activity_log:get_all': 'Aktivite kayıtları', 'notification:get_all': 'Bildirimler',
+};
+const SECENEKLER = [
+  ...OKUMA_LISTESI.map((e) => ({ anahtar: e, ad: LISTE_ADLARI[e] || e, grup: 'Kayıt listeleri' })),
+  { anahtar: 'board', ad: 'Akış Tahtası (kartlar, hareketler, kalite onayları)', grup: 'Ek veriler', gerekli: 'workorder:get_all' },
+  { anahtar: 'dosyalar', ad: 'Fotoğraflar ve ekler', grup: 'Ek veriler' },
+  { anahtar: 'rest', ad: 'Diğer ekran verileri (planlama, şablonlar, CAM, rezervasyon, ballooning)', grup: 'Ek veriler' },
+];
+
 const OKUMA_KALIBI = /:(get_all|list)$/;
 // Adı get_all/list kalıbına uymayan ama yalnızca OKUYAN olaylar (arayüz de bunları ekran açılınca gönderiyor):
 //   board:get          -> bir iş emrinin Akış Tahtası durumu (kartlar, hareketler, kalite onayları)
@@ -134,8 +156,14 @@ const klasorYolu = (ust, f) => (f && (f.path || f.relative_path)) || [ust, f && 
 
 // klasorler: Dosya Yönetimi klasör ağacı ve içindeki tüm dosyalar (kullanıcı istemedi -> varsayılan kapalı)
 // dosyalar : kayıtlarda geçen fotoğraf/ekler (iş emri görselleri vb.)
-async function aktar({ email, sifre, log = (s) => console.log(s), durduruldu = () => false, kartlar = true, dosyalar = true, klasorler = false }) {
+// listeler : okunacak kayıt listeleri (OKUMA_LISTESI'nin alt kümesi; varsayılan hepsi)
+// rest     : parametresiz REST GET verileri (REST_GET)
+// mevcut   : test ortamındaki mevcut veri; fotoğraf yolları bununla birlikte aranır (yalnızca bazı listeler çekilince)
+async function aktar({ email, sifre, log = (s) => console.log(s), durduruldu = () => false, kartlar = true, dosyalar = true, klasorler = false,
+  listeler = OKUMA_LISTESI, rest = true, mevcut = null }) {
   const dur = () => { if (durduruldu()) throw new Error('Kullanıcı durdurdu'); };
+  // Akış Tahtası iş emri listesine göre okunur
+  if (kartlar && !listeler.includes('workorder:get_all')) listeler = [...listeler, 'workorder:get_all'];
   let socket = null;
   let token = null;
   // bağlan + giriş yap (bağlantı koparsa uzun işlemler sırasında yeniden çağrılır)
@@ -189,8 +217,9 @@ async function aktar({ email, sifre, log = (s) => console.log(s), durduruldu = (
   const agacDosyalari = new Map(); // yol -> boyut (Dosya Yönetimi ağacından)
   try {
     // 1) kayıt listeleri
-    log('— Kayıtlar okunuyor');
-    for (const event of OKUMA_LISTESI) {
+    const okunacak = OKUMA_LISTESI.filter((e) => listeler.includes(e));
+    if (okunacak.length) log(`— Kayıtlar okunuyor (${okunacak.length} liste)`);
+    for (const event of okunacak) {
       dur();
       const parts = event.split(':'); parts.pop();
       const res = parts.join('_');
@@ -265,8 +294,8 @@ async function aktar({ email, sifre, log = (s) => console.log(s), durduruldu = (
   }
 
   // REST (yalnızca GET)
-  db.__rest = {};
-  for (const p of REST_GET) {
+  if (rest) db.__rest = {};
+  for (const p of rest ? REST_GET : []) {
     try {
       const r = await fetch(GERCEK_SUNUCU + p, { method: 'GET', headers: { Authorization: `Bearer ${token}` } });
       if (r.ok) { db.__rest[p] = temizle(await r.json()); log(`  GET ${p.padEnd(30)} alındı`); }
@@ -277,7 +306,7 @@ async function aktar({ email, sifre, log = (s) => console.log(s), durduruldu = (
   // 4) Fotoğraflar ve dosyalar (yalnızca GET /api/files/download/...) -> test-sunucu/dosyalar/
   if (dosyalar) {
     const yollar = new Map(agacDosyalari);
-    for (const p of dosyaYollari(db)) if (!yollar.has(p)) yollar.set(p, null);
+    for (const p of dosyaYollari({ ...(mevcut || {}), ...db })) if (!yollar.has(p)) yollar.set(p, null);
     log(`— Fotoğraflar/ekler indiriliyor (${yollar.size} dosya, zaten olanlar atlanır)`);
     const liste = [...yollar];
     let inen = 0, atlanan = 0, yok = 0, bayt = 0, sira = 0, durdu = false;
@@ -312,7 +341,7 @@ async function aktar({ email, sifre, log = (s) => console.log(s), durduruldu = (
   db.__aktarim = { kaynak: GERCEK_SUNUCU, tarih: new Date().toISOString(), kullanici: email, ozet };
   return { db, ozet };
 }
-module.exports = { aktar, GERCEK_SUNUCU, DOSYA_DIR };
+module.exports = { aktar, GERCEK_SUNUCU, DOSYA_DIR, SECENEKLER, OKUMA_LISTESI };
 
 // ---------------- komut satırı (VERI-AKTAR.bat) — davranış eskisiyle aynı ----------------
 if (require.main === module) (async () => {

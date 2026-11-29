@@ -228,7 +228,7 @@ api.get('/health', (_, res) => res.json({ ok: true }));
 // ---------------- "Veri Çek" (arayüzdeki kenar çubuğu butonu) ----------------
 // Gerçek sunucudan SADECE OKUMA ile veri çeker (veri-aktar.js'teki güvenlik filtresiyle).
 // Şifre saklanmaz, günlüğe yazılmaz. Eski veri yedeklenir; Akış Tahtası test kayıtları korunur.
-const { aktar: veriAktar, GERCEK_SUNUCU, DOSYA_DIR } = require('./veri-aktar');
+const { aktar: veriAktar, GERCEK_SUNUCU, DOSYA_DIR, SECENEKLER, OKUMA_LISTESI } = require('./veri-aktar');
 let veriCek = { calisiyor: false, log: [], hata: null, bitti: null, ozet: null };
 let veriCekDur = false;
 api.post('/test/veri-cek/durdur', (_, res) => { veriCekDur = true; res.json({ success: true }); });
@@ -247,30 +247,47 @@ api.get('/test/veri-cek/durum', (_, res) => {
   const a = db.__aktarim || null;
   res.json({ success: true, ...veriCek, kaynak: GERCEK_SUNUCU, son_aktarim: a ? { tarih: a.tarih, kaynak: a.kaynak } : null });
 });
+// "Veri Çek" ekranındaki onay kutuları
+api.get('/test/veri-cek/secenekler', (_, res) => res.json({ success: true, secenekler: SECENEKLER }));
 api.post('/test/veri-cek', async (req, res) => {
   if (veriCek.calisiyor) return res.status(409).json({ success: false, error: 'Veri çekme zaten sürüyor' });
   const email = String(req.body?.email || '').trim();
   const sifre = String(req.body?.sifre || '');
   if (!email || !sifre) return res.status(400).json({ success: false, error: 'E-posta ve şifre gerekli' });
+  // secim: çekilecek seçeneklerin anahtarları. Gönderilmezse hepsi çekilir (eski davranış).
+  const gecerli = new Set(SECENEKLER.map((x) => x.anahtar));
+  const secim = Array.isArray(req.body?.secim) ? req.body.secim.filter((k) => gecerli.has(k)) : [...gecerli];
+  if (!secim.length) return res.status(400).json({ success: false, error: 'En az bir veri seçin' });
+  const secili = new Set(secim);
   veriCek = { calisiyor: true, log: [], hata: null, bitti: null, ozet: null, baslangic: now() };
   veriCekDur = false;
   res.json({ success: true, message: 'Başladı' });
   const log = (s) => { veriCek.log.push(String(s)); if (veriCek.log.length > 400) veriCek.log.shift(); };
   try {
     log('Kaynak: ' + GERCEK_SUNUCU + ' (sadece okuma)');
-    const { db: yeni, ozet } = await veriAktar({ email, sifre, log, durduruldu: () => veriCekDur });
+    const adlar = SECENEKLER.filter((x) => secili.has(x.anahtar)).map((x) => x.ad);
+    log(`Seçilen (${adlar.length}/${SECENEKLER.length}): ${adlar.join(', ')}`);
+    const { db: cekilen, ozet } = await veriAktar({
+      email, sifre, log, durduruldu: () => veriCekDur,
+      listeler: OKUMA_LISTESI.filter((e) => secili.has(e)),
+      kartlar: secili.has('board'), dosyalar: secili.has('dosyalar'), rest: secili.has('rest'), mevcut: db,
+    });
+    // Yalnızca çekilen koleksiyonlar değişir; seçilmeyenler (ve okunamayanlar) olduğu gibi kalır.
+    const yeni = { ...db, ...cekilen };
     // Akış Tahtası: gerçek sistemden durumu okunan iş emirlerinde gerçek kartlar geçerli (test kartları silinir);
     // okunamayan iş emirlerinde test kayıtları korunur.
-    const alinan = new Set(yeni.__board_alinan || []);
-    for (const k of ['board_card', 'board_event', 'board_quality_approval', 'board_message', 'board_plan_date']) {
-      const yerel = (db[k] || []).filter((x) => !alinan.has(x.work_order_id));
-      yeni[k] = [...(yeni[k] || []), ...yerel];
+    const alinan = new Set(cekilen.__board_alinan || []);
+    if (cekilen.__board_alinan) {
+      for (const k of ['board_card', 'board_event', 'board_quality_approval', 'board_message', 'board_plan_date']) {
+        const yerel = (db[k] || []).filter((x) => !alinan.has(x.work_order_id));
+        yeni[k] = [...(cekilen[k] || []), ...yerel];
+      }
     }
-    if (!yeni.board_snapshot && db.board_snapshot) yeni.board_snapshot = db.board_snapshot;
-    if (!yeni.__dosya_agaci && db.__dosya_agaci) yeni.__dosya_agaci = db.__dosya_agaci;
-    if (db.dashboard_ayar) yeni.dashboard_ayar = db.dashboard_ayar;
-    const yerelMuayene = (db.inspection || []).filter((i) => i.kaynak === 'akis_tahtasi_kaliteye_gonder' && !alinan.has(i.work_order_id));
-    if (yerelMuayene.length) yeni.inspection = [...yerelMuayene, ...(yeni.inspection || [])];
+    // Kalite ekranına "Kaliteye gönder" ile test ortamında eklenen görevler korunur
+    if (cekilen.inspection) {
+      const yerelMuayene = (db.inspection || []).filter((i) => i.kaynak === 'akis_tahtasi_kaliteye_gonder' && !alinan.has(i.work_order_id));
+      if (yerelMuayene.length) yeni.inspection = [...yerelMuayene, ...cekilen.inspection];
+    }
     // eski veriyi yedekle, sonra bellekteki veriyi yerinde değiştir (yeniden başlatma gerekmez)
     clearTimeout(saveTimer);
     const yedek = DB_FILE.replace(/\.json$/, `.yedek-${Date.now()}.json`);

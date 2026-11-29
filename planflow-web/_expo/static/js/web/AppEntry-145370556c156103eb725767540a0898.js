@@ -130878,6 +130878,9 @@ __d(function(g, r, _i, a, m, e, d) {
         }
         emit(s, ...i) {
             var o, h, c;
+            if ("undefined" != typeof window && window.__pfYeniSekme && window.__pfYeniSekme.senkron)
+                return window.__pfYeniSekme.engellenen = (window.__pfYeniSekme.engellenen || 0) + 1,
+                this;
             if (n.hasOwnProperty(s))
                 throw new Error('"' + s.toString() + '" is a reserved event name');
             if (i.unshift(s),
@@ -131672,6 +131675,62 @@ __d(function(g, _r, _i, a, m, _e, d) {
             params: {}
         }
     }
+      , pfOrtaTus = function() {
+        if ("undefined" == typeof window || "undefined" == typeof document || window.__pfOrtaTus)
+            return;
+        window.__pfOrtaTus = !0;
+        // t\u0131klanabilir \u00f6\u011fe: imleci el i\u015fareti olan en yak\u0131n \u00fcst \u00f6\u011fe. Ger\u00e7ek ba\u011flant\u0131 ve yaz\u0131 alan\u0131nda null (taray\u0131c\u0131 karar verir)
+        var bul = function(el) {
+            for (var x = el; x && 1 === x.nodeType && x !== document.body; x = x.parentElement) {
+                if ('A' === x.tagName && x.getAttribute('href'))
+                    return null;
+                if (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || x.isContentEditable)
+                    return null;
+                if ('pointer' === getComputedStyle(x).cursor)
+                    return x;
+            }
+            return null
+        };
+        document.addEventListener('mousedown', function(ev) {
+            1 === ev.button && bul(ev.target) && ev.preventDefault()
+        }, !0);
+        document.addEventListener('auxclick', function(ev) {
+            if (1 !== ev.button || !bul(ev.target))
+                return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            var d = {
+                senkron: !0,
+                acildi: !1
+            };
+            window.__pfYeniSekme = d;
+            var f = window.fetch;
+            window.fetch = function(u, o) {
+                var m = o && o.method || u && u.method || 'GET';
+                return /^GET$/i.test(m) ? f.apply(this, arguments) : Promise.reject(new Error('Orta tu\u015f: i\u015flem g\u00f6nderilmedi'))
+            };
+            try {
+                ev.target.dispatchEvent(new MouseEvent('click', {
+                    bubbles: !0,
+                    cancelable: !0,
+                    view: window,
+                    button: 0,
+                    clientX: ev.clientX,
+                    clientY: ev.clientY,
+                    screenX: ev.screenX,
+                    screenY: ev.screenY
+                }))
+            } finally {
+                d.senkron = !1;
+                window.fetch = f;
+                // ge\u00e7 gelen sayfa ge\u00e7i\u015fi de k\u0131sa s\u00fcre yeni sekmeye gider
+                setTimeout(function() {
+                    window.__pfYeniSekme === d && (window.__pfYeniSekme = null)
+                }, 400)
+            }
+        }, !0)
+    }
+      , pfOrtaTusKur = pfOrtaTus()
       , u = ({children: e}) => {
         const [i,u] = (0,
         t.useState)( () => "undefined" != typeof window ? window.location.pathname : "/")
@@ -131692,6 +131751,9 @@ __d(function(g, _r, _i, a, m, _e, d) {
             h(new URLSearchParams(r || ""))
         }
           , R = (e, t=!1) => {
+            if (!t && "undefined" != typeof window && window.__pfYeniSekme)
+                return window.__pfYeniSekme.acildi = !0,
+                void window.open(e, "_blank");
             if (y(e),
             "undefined" != typeof window)
                 return void (t ? window.history.replaceState({}, "", e) : window.history.pushState({}, "", e));
@@ -513740,8 +513802,27 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
             border: f.BOARD_THEME.amberLine
         }
     }
-      , k = ({qc: e}) => {
+      , k = ({qc: e, tek: o}) => {
         const t = A[e.tone] || A.amber;
+        if (o)
+            return (0,
+            E.jsx)(l.default, {
+                dataSet: {
+                    class: 'card-qc-rozet'
+                },
+                style: [D.badge, {
+                    backgroundColor: t.bg,
+                    borderColor: t.border
+                }],
+                children: (0,
+                E.jsx)(r.default, {
+                    style: [D.badgeText, {
+                        color: t.fg
+                    }],
+                    numberOfLines: 1,
+                    children: '\ud83d\udd0d ' + e.label
+                })
+            });
         return (0,
         E.jsxs)(l.default, {
             dataSet: {
@@ -514966,14 +515047,18 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                         numberOfLines: 1,
                         children: "plan d\u0131\u015f\u0131"
                     })]
+                }) : null, (e.kalite_karti || e.yeniden_islem) && e.qc_inspection ? (0,
+                E.jsx)(k, {
+                    qc: e.qc_inspection,
+                    tek: !0
                 }) : null]
-            }), Mt || pe ? null : (0,
+            }), Mt ? null : (0,
             E.jsxs)(l.default, {
                 dataSet: {
                     class: 'card-resource'
                 },
                 style: ee.tagsRow,
-                children: [me ? (0,
+                children: [me && !e.kalite_karti ? (0,
                 E.jsxs)(l.default, {
                     dataSet: {
                         class: 'card-tag tag-machine'
@@ -514997,7 +515082,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                         numberOfLines: 1,
                         children: ke
                     }) : null]
-                }) : pe || e.is_link || !(0,
+                }) : e.kalite_karti || e.is_link || !(0,
                 f.tezgahGerekli)(we) ? null : (0,
                 E.jsxs)(l.default, {
                     dataSet: {
@@ -515124,7 +515209,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                         children: ['ok' === Me.sonuc ? '\u2713' : '\u2715', " KK"]
                     })
                 }) : null]
-            }) : null, !e.qc_inspection || Mt || _e || pe ? null : (0,
+            }) : null, !e.qc_inspection || Mt || _e || pe || e.kalite_karti || e.yeniden_islem ? null : (0,
             E.jsx)(k, {
                 qc: e.qc_inspection
             }), Mt || _e || pe || !(Number(e.teslim_eksik || 0) > 0 || Number(e.teslim_fazla || 0) > 0) ? null : (0,
@@ -515133,7 +515218,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                 alinan: e.teslim_alinan_adet,
                 eksik: Number(e.teslim_eksik || 0),
                 fazla: Number(e.teslim_fazla || 0)
-            }), Mt || _e || pe || !e.notes ? null : (0,
+            }), Mt || _e || pe || e.kalite_karti || e.yeniden_islem || !e.notes ? null : (0,
             E.jsx)(r.default, {
                 style: ee.cardNotes,
                 numberOfLines: 2,
@@ -515160,12 +515245,16 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
             t.join(' ')
         }
         )()
-          , It = [ee.card, pe ? ee.cardFire : Mt ? ee.cardHazirlik : ge ? ee.cardReady : 'bekliyor' === e.status ? ee.cardBekliyor : ee.cardDevam, Mt || pe || !fe ? null : ee.cardDivergedLeft, Mt || pe || !_e ? null : ee.cardLink]
-          , Yt = Mt || _e || e.kalite_karti ? null : fe ? f.BOARD_THEME.amber : 'bekliyor' === e.status ? '#94a3b8' : null;
+          , It = [ee.card, pe ? ee.cardFire : Mt ? ee.cardHazirlik : ge ? ee.cardReady : 'bekliyor' === e.status && !e.kalite_karti ? ee.cardBekliyor : ee.cardDevam, Mt || pe || !fe ? null : ee.cardDivergedLeft, Mt || pe || !_e ? null : ee.cardLink]
+          , Yt = Mt || _e ? null : e.kalite_karti ? ({
+            blue: '#2563eb',
+            green: '#16a34a',
+            red: '#dc2626'
+        })[e.qc_inspection?.tone] || f.BOARD_THEME.amber : fe ? f.BOARD_THEME.amber : 'bekliyor' === e.status ? '#94a3b8' : null;
         Yt && It.push({
             borderLeftWidth: 0
         }),
-        e.kalite_karti && It.push(({
+        !1 && It.push(({
             yellow: {
                 backgroundColor: '#fefce8',
                 borderColor: '#facc15',
@@ -518668,6 +518757,29 @@ __d(function(g, r, _i, _a, m, _e, d) {
       , B = ({visible: e, onClose: n, woId: B, card: H, onEdit: R, onDelete: z, onAddFire: C, onPartialComplete: O, onSplit: w, onMerge: K, onQualityCheck: $, onOpenLinkedWo: P}) => {
         const I = (0,
         p.useBoardActions)(B)
+          , kgS = (0,
+        t.useState)(null)
+          , kg = kgS[0]
+          , kgSet = kgS[1]
+          , kgSifirla = (0,
+        t.useEffect)( () => {
+            kgSet(null)
+        }
+        , [H?._id, e])
+          , kgGonder = () => {
+            const sb = (kg || '').trim();
+            I.qualityCheck({
+                source_card_id: G._id,
+                work_order_id: B,
+                kaliteye_gonder: !0,
+                quantity: 1,
+                ...sb ? {
+                    sebep: sb
+                } : {}
+            }),
+            kgSet(null),
+            n()
+        }
           , q = (0,
         u.useCardAuthority)()
           , W = ((0,
@@ -518688,7 +518800,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
         )
           , Y = (0,
         t.useMemo)( () => (N?.steps || []).find(e => Number(e.sequence) === Number(G?.step_sequence)) || null, [N, G?.step_sequence])
-          , U = (0,
+          , U = !G?.kalite_karti && (0,
         h.tezgahGerekli)(Y)
           , J = (0,
         t.useMemo)( () => {
@@ -518829,13 +518941,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
             label: 'Kaliteye g\xf6nder',
             hint: 'sadece 1 adet gider',
             onPress: () => {
-                I.qualityCheck({
-                    source_card_id: G._id,
-                    work_order_id: B,
-                    kaliteye_gonder: !0,
-                    quantity: 1
-                }),
-                n()
+                kgSet('')
             }
         })),
         (0,
@@ -518976,6 +519082,10 @@ __d(function(g, r, _i, _a, m, _e, d) {
                             green: '#15803d',
                             red: '#b91c1c'
                         })[G.qc_inspection?.tone] || '#a16207'
+                    }) : null, G.kalite_karti && G.kalite_sebep ? (0,
+                    E.jsx)(M, {
+                        k: "Sebep",
+                        v: G.kalite_sebep
                     }) : null, !ne && G.source_card_id ? (0,
                     E.jsx)(M, {
                         k: "\xdcretildi\u011fi kart",
@@ -519065,7 +519175,101 @@ __d(function(g, r, _i, _a, m, _e, d) {
                         E.jsx)(v, {
                             ...e
                         }, e.id))
-                    })]
+                    }), null !== kg ? (0,
+                    E.jsxs)(a.default, {
+                        dataSet: {
+                            class: 'kaliteye-gonder-sebep'
+                        },
+                        style: {
+                            marginTop: 10,
+                            padding: 12,
+                            gap: 8,
+                            borderWidth: 1,
+                            borderColor: '#fde68a',
+                            backgroundColor: '#fffbeb',
+                            borderRadius: 8
+                        },
+                        children: [(0,
+                        E.jsx)(i.default, {
+                            style: {
+                                fontSize: 12,
+                                fontWeight: '700',
+                                color: '#92400e'
+                            },
+                            children: 'Kaliteye g\u00f6nder \u00b7 1 adet'
+                        }), (0,
+                        E.jsx)('input', {
+                            type: 'text',
+                            autoFocus: !0,
+                            value: kg,
+                            maxLength: 300,
+                            placeholder: 'Sebep (iste\u011fe ba\u011fl\u0131) \u2014 \u00f6r. \u00f6l\u00e7\u00fc \u015f\u00fcphesi, y\u00fczey kontrol\u00fc',
+                            'aria-label': 'Kaliteye g\u00f6nderme sebebi',
+                            onChange: ev => kgSet(ev.target.value),
+                            onKeyDown: ev => {
+                                'Enter' === ev.key ? (ev.preventDefault(),
+                                kgGonder()) : 'Escape' === ev.key && (ev.preventDefault(),
+                                ev.stopPropagation(),
+                                kgSet(null))
+                            }
+                            ,
+                            style: {
+                                height: 36,
+                                boxSizing: 'border-box',
+                                width: '100%',
+                                border: '1px solid #e5e7eb',
+                                borderRadius: 6,
+                                padding: '0 10px',
+                                fontSize: 13,
+                                fontFamily: 'inherit',
+                                outline: 'none',
+                                backgroundColor: '#fff',
+                                color: '#0f172a'
+                            }
+                        }), (0,
+                        E.jsxs)(a.default, {
+                            style: {
+                                flexDirection: 'row',
+                                justifyContent: 'flex-end',
+                                gap: 8
+                            },
+                            children: [(0,
+                            E.jsx)('button', {
+                                type: 'button',
+                                onClick: () => kgSet(null),
+                                style: {
+                                    height: 32,
+                                    padding: '0 14px',
+                                    borderRadius: 6,
+                                    border: '1px solid #e5e7eb',
+                                    backgroundColor: '#fff',
+                                    color: '#334155',
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    fontFamily: 'inherit',
+                                    cursor: 'pointer'
+                                },
+                                children: 'Vazge\u00e7'
+                            }), (0,
+                            E.jsx)('button', {
+                                type: 'button',
+                                onClick: kgGonder,
+                                style: {
+                                    height: 32,
+                                    padding: '0 14px',
+                                    borderRadius: 6,
+                                    border: 0,
+                                    backgroundColor: '#ca8a04',
+                                    color: '#fff',
+                                    fontSize: 13,
+                                    fontWeight: 700,
+                                    fontFamily: 'inherit',
+                                    cursor: 'pointer'
+                                },
+                                children: 'Kaliteye g\u00f6nder'
+                            })]
+                        })]
+                    }) : null]
                 }) : null, le ? null : (0,
                 E.jsxs)(a.default, {
                     style: D.historySection,
@@ -553561,7 +553765,13 @@ __d(function(g, r, i, a, m, e, d) {
         ikinci: { marginLeft: 10, height: 42, padding: '0 18px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', fontWeight: 600, cursor: 'pointer' },
         gunluk: { background: '#0f172a', color: '#e2e8f0', borderRadius: 8, padding: 14, fontSize: 12, lineHeight: '18px', fontFamily: 'JetBrains Mono, monospace', whiteSpace: 'pre-wrap', maxHeight: 320, overflowY: 'auto', margin: 0 },
         hata: { color: '#b91c1c', fontWeight: 600, fontSize: 13, marginTop: 10 },
-        tamam: { color: '#15803d', fontWeight: 600, fontSize: 13, marginTop: 10 }
+        tamam: { color: '#15803d', fontWeight: 600, fontSize: 13, marginTop: 10 },
+        secUst: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, margin: '18px 0 4px' },
+        kucuk: { marginLeft: 6, height: 28, padding: '0 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' },
+        grup: { fontSize: 12, fontWeight: 700, color: '#334155', margin: '12px 0 6px' },
+        izgara: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 6 },
+        kutu: { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 13, cursor: 'pointer', background: '#fff', lineHeight: '17px' },
+        kutuAcik: { borderColor: '#a5b4fc', background: '#eef2ff' }
     }
       , T = function(t) {
         if (!t) return '\u2014';
@@ -553576,11 +553786,43 @@ __d(function(g, r, i, a, m, e, d) {
           , s2 = R.useState(''), sifre = s2[0], setSifre = s2[1]
           , s3 = R.useState(null), durum = s3[0], setDurum = s3[1]
           , s4 = R.useState(null), istekHata = s4[0], setIstekHata = s4[1]
-          , s5 = R.useState(!1), basladi = s5[0], setBasladi = s5[1];
+          , s5 = R.useState(!1), basladi = s5[0], setBasladi = s5[1]
+          , s6 = R.useState([]), secenekler = s6[0], setSecenekler = s6[1]
+          , s7 = R.useState(null), secim = s7[0], setSecimHam = s7[1];
+        var setSecim = function(x) {
+            setSecimHam(x);
+            try { localStorage.setItem('veriCekSecim', JSON.stringify(x)) } catch (e) {}
+        };
         var oku = R.useCallback(function() {
             return fetch(API + '/test/veri-cek/durum').then(function(x) { return x.json() }).then(function(j) { setDurum(j); return j }).catch(function() { setIstekHata('Test sunucusuna ula\u015f\u0131lamad\u0131 (' + API + ')') })
         }, []);
         R.useEffect(function() { oku() }, [oku]);
+        R.useEffect(function() {
+            fetch(API + '/test/veri-cek/secenekler').then(function(x) { return x.json() }).then(function(j) {
+                var l = j && j.secenekler || [];
+                var anahtarlar = l.map(function(x) { return x.anahtar });
+                var kayitli = null;
+                try { kayitli = JSON.parse(localStorage.getItem('veriCekSecim') || 'null') } catch (e) {}
+                setSecenekler(l);
+                setSecimHam(Array.isArray(kayitli) ? kayitli.filter(function(k) { return anahtarlar.indexOf(k) >= 0 }) : anahtarlar)
+            }).catch(function() {})
+        }, []);
+        var secili = secim || [];
+        var gruplar = [];
+        secenekler.forEach(function(x) { if (gruplar.indexOf(x.grup) < 0) gruplar.push(x.grup) });
+        // gerekli: \u00f6r. Ak\u0131\u015f Tahtas\u0131 se\u00e7ilince \u0130\u015f emirleri de se\u00e7ilir; \u0130\u015f emirleri kald\u0131r\u0131l\u0131nca Ak\u0131\u015f Tahtas\u0131 da kalkar
+        var gerekenler = function(k) {
+            return secenekler.filter(function(x) { return x.anahtar === k && x.gerekli }).map(function(x) { return x.gerekli })
+        };
+        var degistir = function(k, acik) {
+            var yeni = secili.filter(function(x) { return x !== k });
+            if (acik) {
+                yeni.push(k);
+                gerekenler(k).forEach(function(g) { if (yeni.indexOf(g) < 0) yeni.push(g) })
+            } else yeni = yeni.filter(function(x) { return gerekenler(x).indexOf(k) < 0 });
+            setSecim(yeni)
+        };
+        var bos = secenekler.length > 0 && secili.length === 0;
         var calisiyor = !!(durum && durum.calisiyor);
         R.useEffect(function() {
             if (!calisiyor) return;
@@ -553589,9 +553831,9 @@ __d(function(g, r, i, a, m, e, d) {
         }, [calisiyor, oku]);
         var gonder = function(ev) {
             ev && ev.preventDefault && ev.preventDefault();
-            if (calisiyor || !email.trim() || !sifre) return;
+            if (calisiyor || !email.trim() || !sifre || bos) return;
             setIstekHata(null);
-            fetch(API + '/test/veri-cek', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim(), sifre: sifre }) })
+            fetch(API + '/test/veri-cek', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(secim ? { email: email.trim(), sifre: sifre, secim: secim } : { email: email.trim(), sifre: sifre }) })
               .then(function(x) { return x.json() })
               .then(function(j) { if (!j.success) setIstekHata(j.error || 'Ba\u015flat\u0131lamad\u0131'); else setBasladi(!0); setSifre(''); return oku() })
               .catch(function() { setIstekHata('Test sunucusuna ula\u015f\u0131lamad\u0131 (' + API + ')') })
@@ -553603,15 +553845,33 @@ __d(function(g, r, i, a, m, e, d) {
             h('div', { style: C.kart },
                 h('div', { style: C.bilgi }, h('span', { style: C.k }, 'Kaynak sunucu'), h('span', { style: C.v }, durum ? durum.kaynak : '\u2026')),
                 h('div', { style: C.bilgi }, h('span', { style: C.k }, 'Son aktar\u0131m'), h('span', { style: C.v }, durum && durum.son_aktarim ? T(durum.son_aktarim.tarih) : '\u2014')),
-                h('div', { style: C.not }, '\u00c7ekilenler: t\u00fcm kay\u0131t listeleri, her i\u015f emrinin Ak\u0131\u015f Tahtas\u0131 (kartlar, hareketler, kalite onaylar\u0131) ve i\u015f emri foto\u011fraflar\u0131/ekleri (Dosya Y\u00f6netimi \u00e7ekilmez). Daha \u00f6nce inmi\u015f foto\u011fraflar tekrar indirilmez. Ba\u011flant\u0131 koparsa otomatik yeniden ba\u011flan\u0131r. \u00c7ekmeden \u00f6nce mevcut test verisi otomatik yedeklenir. Ger\u00e7ek sistemden okunan i\u015f emirlerinde tahta ger\u00e7ek kartlarla de\u011fi\u015ftirilir. \u015eifreniz kaydedilmez.')
+                h('div', { style: C.not }, '\u00c7ekmek istedi\u011finiz verileri a\u015fa\u011f\u0131dan se\u00e7in. Yaln\u0131zca se\u00e7ilenler g\u00fcncellenir; se\u00e7ilmeyenler test ortam\u0131nda oldu\u011fu gibi kal\u0131r. Ak\u0131\u015f Tahtas\u0131 se\u00e7ilirse i\u015f emirleri de \u00e7ekilir. Dosya Y\u00f6netimi \u00e7ekilmez. Daha \u00f6nce inmi\u015f foto\u011fraflar tekrar indirilmez. Ba\u011flant\u0131 koparsa otomatik yeniden ba\u011flan\u0131r. \u00c7ekmeden \u00f6nce mevcut test verisi otomatik yedeklenir. Ger\u00e7ek sistemden okunan i\u015f emirlerinde tahta ger\u00e7ek kartlarla de\u011fi\u015ftirilir. \u015eifreniz kaydedilmez.')
             ),
             h('form', { style: C.kart, onSubmit: gonder, autoComplete: 'off' },
                 h('label', { style: C.etiket, htmlFor: 'vc-eposta' }, 'PlanFlow e-posta'),
                 h('input', { id: 'vc-eposta', type: 'email', style: C.girdi, value: email, disabled: calisiyor, placeholder: 'ad.soyad@sirket.com', onChange: function(ev) { setEmail(ev.target.value) } }),
                 h('label', { style: C.etiket, htmlFor: 'vc-sifre' }, 'PlanFlow \u015fifre'),
                 h('input', { id: 'vc-sifre', type: 'password', style: C.girdi, value: sifre, disabled: calisiyor, autoComplete: 'new-password', onChange: function(ev) { setSifre(ev.target.value) } }),
+                secenekler.length ? h('div', null,
+                    h('div', { style: C.secUst },
+                        h('span', { style: Object.assign({}, C.etiket, { margin: 0 }) }, '\u00c7ekilecek veriler (' + secili.length + '/' + secenekler.length + ')'),
+                        h('span', null,
+                            h('button', { type: 'button', style: C.kucuk, disabled: calisiyor, onClick: function() { setSecim(secenekler.map(function(x) { return x.anahtar })) } }, 'T\u00fcm\u00fcn\u00fc se\u00e7'),
+                            h('button', { type: 'button', style: C.kucuk, disabled: calisiyor, onClick: function() { setSecim([]) } }, 'Hi\u00e7birini se\u00e7me'))),
+                    gruplar.map(function(g) {
+                        return h('div', { key: g },
+                            h('div', { style: C.grup }, g),
+                            h('div', { style: C.izgara }, secenekler.filter(function(x) { return x.grup === g }).map(function(x) {
+                                var acik = secili.indexOf(x.anahtar) >= 0;
+                                return h('label', { key: x.anahtar, style: Object.assign({}, C.kutu, acik ? C.kutuAcik : null, calisiyor ? C.butonPasif : null) },
+                                    h('input', { type: 'checkbox', checked: acik, disabled: calisiyor, style: { margin: 0, flexShrink: 0 }, onChange: function(ev) { degistir(x.anahtar, ev.target.checked) } }),
+                                    h('span', null, x.ad))
+                            })))
+                    }),
+                    bos ? h('div', { style: C.hata }, 'En az bir veri se\u00e7in.') : null
+                ) : null,
                 h('div', null,
-                    h('button', { type: 'submit', style: Object.assign({}, C.buton, calisiyor || !email.trim() || !sifre ? C.butonPasif : null), disabled: calisiyor || !email.trim() || !sifre }, calisiyor ? 'Veri \u00e7ekiliyor\u2026' : 'Veri \u00e7ek'),
+                    h('button', { type: 'submit', style: Object.assign({}, C.buton, calisiyor || !email.trim() || !sifre || bos ? C.butonPasif : null), disabled: calisiyor || !email.trim() || !sifre || bos }, calisiyor ? 'Veri \u00e7ekiliyor\u2026' : 'Veri \u00e7ek'),
                     calisiyor ? h('button', { type: 'button', style: C.ikinci, onClick: function() { fetch(API + '/test/veri-cek/durdur', { method: 'POST' }).then(oku) } }, 'Durdur') : null,
                     bitti && !durum.hata ? h('button', { type: 'button', style: C.ikinci, onClick: function() { location.reload() } }, 'Sayfay\u0131 yenile') : null
                 ),
