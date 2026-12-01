@@ -1,0 +1,19 @@
+# Render (https://render.com) — "Küçük proje"yi bulutta çalıştırır (bilgisayar kapalıyken de açık link).
+# Kurulum: Render'da New + -> Blueprint -> bu depo -> Apply.
+# Yalnızca test iş emri (WO-2026-10161) Akış Tahtası + kalite ekranı; giriş ekranı yok (dar mod).
+services:
+  - type: web
+    name: planflow-test-kucuk
+    runtime: node
+    plan: free
+    rootDir: kucuk-proje
+    buildCommand: cd test-sunucu && npm install
+    # Dışarıya yalnızca uzak erişim kapısı açılır (Render'ın verdiği PORT). API (5000) ve arayüz (8080) içeride kalır.
+    startCommand: cd test-sunucu && UZAK_PORT=$PORT UZAK_HOST=0.0.0.0 node test-sunucu.js
+    healthCheckPath: /health
+    envVars:
+      # gerçek PlanFlow sunucusuna asla bağlanmasın (Veri Çek zaten kapıda kapalı)
+      - key: PLANFLOW_URL
+        value: http://127.0.0.1:1
+      - key: NODE_VERSION
+        value: "22"

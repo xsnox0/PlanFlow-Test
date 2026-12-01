@@ -1,3 +1,12 @@
+// PlanFlow test: sunucu adresi (yamalar/uzak-adres.js)
+var __pfApi = function() {
+    if ('undefined' == typeof location) return 'http://localhost:5000';
+    if ('undefined' != typeof window && window.__pfDar) return location.origin;
+    var h = location.hostname;
+    if ('localhost' === h || '127.0.0.1' === h) return 'http://localhost:5000';
+    if ('8080' === location.port) return location.protocol + '//' + h + ':5000';
+    return location.origin
+};
 var __BUNDLE_START_TIME__ = globalThis.nativePerformanceNow ? nativePerformanceNow() : Date.now()
   , __DEV__ = false
   , process = globalThis.process || {}
@@ -114334,7 +114343,7 @@ __d(function(g, r, i, a, m, e, d) {
         }
     }),
     r(d[0]);
-    const _ = 'http://localhost:5000'
+    const _ = __pfApi()
       , E = ('undefined' != typeof window && window.planflowDesktop,
     _)
       , R = {
@@ -131751,6 +131760,7 @@ __d(function(g, _r, _i, a, m, _e, d) {
             h(new URLSearchParams(r || ""))
         }
           , R = (e, t=!1) => {
+            ("undefined" != typeof window && !!window.__pfDar) && !window.__pfDar.izinli(e) && (e = window.__pfDar.ana);
             if (!t && "undefined" != typeof window && window.__pfYeniSekme)
                 return window.__pfYeniSekme.acildi = !0,
                 void window.open(e, "_blank");
@@ -132777,7 +132787,7 @@ __d(function(g, r, i, a, m, _e, d) {
             R.jsx)(o.default, {
                 style: z.overlay,
                 onPress: () => Q(!1)
-            }) : null, (0,
+            }) : null, /* pfDarMi */ ("undefined" != typeof window && !!window.__pfDar) ? null : (0,
             R.jsx)(B.AppShellSidebar, {
                 collapsed: V,
                 isMobile: oe,
@@ -132789,7 +132799,7 @@ __d(function(g, r, i, a, m, _e, d) {
             }), (0,
             R.jsxs)(s.default, {
                 style: z.mainArea,
-                children: [he ? null : (0,
+                children: [he || ("undefined" != typeof window && !!window.__pfDar) ? null : (0,
                 R.jsx)(B.AppShellTopbar, {
                     isMobile: oe,
                     onOpenMobileMenu: () => Q(!0),
@@ -132813,7 +132823,7 @@ __d(function(g, r, i, a, m, _e, d) {
                         children: e
                     })
                 })]
-            }), null, null, null, oe ? (0,
+            }), null, null, null, oe && !("undefined" != typeof window && !!window.__pfDar) ? (0,
             R.jsx)(M.MobileBottomBar, {
                 onOpenMenu: () => Q(!0),
                 onOpenSearch: () => {
@@ -478238,7 +478248,7 @@ __d(function(g, r, _i, a, m, _e, d) {
       , F = '#E5E7EB'
       , D = '#F3F4F6'
       , A = f
-      , M = () => 'undefined' != typeof process && process.env?.REACT_APP_API_URL ? process.env.REACT_APP_API_URL : 'undefined' != typeof window ? 'localhost' === window.location.hostname || '127.0.0.1' === window.location.hostname ? 'http://localhost:5000' : window.location.origin.replace(/:\d+$/, ':5000') : 'http://localhost:5000'
+      , M = () => 'undefined' != typeof process && process.env?.REACT_APP_API_URL ? process.env.REACT_APP_API_URL : 'undefined' != typeof window ? 'localhost' === window.location.hostname || '127.0.0.1' === window.location.hostname ? __pfApi() : __pfApi() : __pfApi()
       , L = ({isOpen: e, onClose: t, analysisId: o, stlPath: n}) => {
         const c = `${M()}/step-viewer/${o}`
           , {height: x, width: h} = i.default.get('window')
@@ -480586,10 +480596,10 @@ __d(function(g, r, i, a, m, _e, d) {
             return process.env.REACT_APP_API_URL;
         if ('undefined' != typeof window) {
             if ('localhost' === window.location.hostname || '127.0.0.1' === window.location.hostname)
-                return 'http://localhost:5000';
-            return `http://${window.location.hostname}:5000`
+                return __pfApi();
+            return __pfApi()
         }
-        return 'http://localhost:5000'
+        return __pfApi()
     }
     )();
     console.log('[SmartQuote Service] API Base URL:', n);
@@ -482733,10 +482743,10 @@ __d(function(g, r, i, a, m, _e, d) {
             return process.env.REACT_APP_API_URL;
         if ('undefined' != typeof window) {
             if ('localhost' === window.location.hostname || '127.0.0.1' === window.location.hostname)
-                return 'http://localhost:5000';
-            return `http://${window.location.hostname}:5000`
+                return __pfApi();
+            return __pfApi()
         }
-        return 'http://localhost:5000'
+        return __pfApi()
     }
     )();
     console.log('[CMM Service] API Base URL:', n);
@@ -497898,10 +497908,10 @@ __d(function(g, r, i, _a, m, _e, d) {
             return process.env.REACT_APP_API_URL;
         if ('undefined' != typeof window) {
             if ('localhost' === window.location.hostname || '127.0.0.1' === window.location.hostname)
-                return 'http://localhost:5000';
-            return `http://${window.location.hostname}:5000`
+                return __pfApi();
+            return __pfApi()
         }
-        return 'http://localhost:5000'
+        return __pfApi()
     }
     )();
     console.log('[Variation Service] API Base URL:', s);
@@ -501123,7 +501133,7 @@ __d(function(g, r, i, a, m, _e, d) {
     r(d[1]),
     r(d[2]);
     var l = r(d[3]);
-    const o = 'undefined' != typeof process && process.env?.REACT_APP_API_URL ? process.env.REACT_APP_API_URL : 'undefined' != typeof window ? 'localhost' === window.location.hostname || '127.0.0.1' === window.location.hostname ? 'http://localhost:5000' : `http://${window.location.hostname}:5000` : 'http://localhost:5000';
+    const o = 'undefined' != typeof process && process.env?.REACT_APP_API_URL ? process.env.REACT_APP_API_URL : 'undefined' != typeof window ? 'localhost' === window.location.hostname || '127.0.0.1' === window.location.hostname ? __pfApi() : __pfApi() : __pfApi();
     console.log('[CAM Service] API Base URL:', o);
     const s = n.default.create({
         baseURL: o,
@@ -505724,9 +505734,9 @@ __d(function(g, _r, i, _a, m, _e, d) {
             return process.env.REACT_APP_API_URL;
         if ('undefined' != typeof window) {
             const a = window.location.hostname;
-            return 'localhost' === a || '127.0.0.1' === a ? 'http://localhost:5000' : `http://${a}:5000`
+            return 'localhost' === a || '127.0.0.1' === a ? __pfApi() : __pfApi()
         }
-        return 'http://localhost:5000'
+        return __pfApi()
     }
     )();
     console.log('[Ballooning Service] API Base URL:', t);
@@ -507000,7 +507010,7 @@ __d(function(g, _r, i, _a, _m, _e, _d) {
                         bottleneck: da,
                         deliveryRisk: ua,
                         kaliteKapsam: ma,
-                        onKaliteKapsamPress: () => gt('kalite_kayitlari'),
+                        onKaliteKapsamPress: () => o('/inspection'),
                         eksikParca: !Cr && Number(Fe?.projection_eksik) > 0 ? {
                             eksik: Number(Fe?.projection_eksik || 0),
                             hedef: Number(Fe?.target || 0)
@@ -512451,6 +512461,10 @@ __d(function(g, _r, i, _a, m, _e, d) {
           , xe = String(n[0]?.work_order_id || ke || '')
           , {kaliteOnaylari: Te, events: Re} = (0,
         E.useBoardState)(xe)
+          , pfTum = (0,
+        h.useAppSelector)(e => e.board?.byWoId?.[xe]?.cards ?? S)
+          , pfAdimlar = (0,
+        h.useAppSelector)(e => e.board?.byWoId?.[xe]?.work_order?.steps ?? S)
           , Se = e => {
             if (Number(e.step_sequence) === de)
                 return !0;
@@ -512909,8 +512923,9 @@ __d(function(g, _r, i, _a, m, _e, d) {
                       , l = e.filter(e => 'devam_ediyor' === e.status)
                       , a = e.filter(e => 'bekliyor' === e.status)
                       , s = n.filter(e => e.is_fire).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')))
-                      , kq = n.filter(e => e.kalite_karti && !e.is_fire).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')));
-                    if (0 === e.length && 0 === s.length && 0 === kq.length && !ge)
+                      , kq = n.filter(e => e.kalite_karti && !e.is_fire).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')))
+                      , kr = (pfTum || []).filter(e => e && e.kalite_karti && !e.is_fire && Number(e.step_sequence) !== de && Number(e.source_step_sequence ?? e.step_sequence) === de && (pfAdimlar || []).some(t => Number(t.sequence) === Number(e.step_sequence) && ['quality', 'kalite'].includes(String(t.type || '').toLowerCase()))).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')));
+                    if (0 === e.length && 0 === s.length && 0 === kq.length && 0 === kr.length && !ge)
                         return (0,
                         T.jsx)(r.default, {
                             style: W.emptyText,
@@ -512937,6 +512952,78 @@ __d(function(g, _r, i, _a, m, _e, d) {
                         highlightedPartiId: re,
                         onPartiHighlight: le
                     }, e._id)
+                      , pfRef = e => {
+                        const t = (pfAdimlar || []).find(t => Number(t.sequence) === Number(e.step_sequence))
+                          , o = t ? (0,
+                        p.stepDisplayName)(t) || 'Kalite' : 'Kalite'
+                          , l = e.qc_inspection || {}
+                          , n = ({
+                            blue: ['#2563eb', '#eff6ff', '#1d4ed8'],
+                            green: ['#16a34a', '#f0fdf4', '#15803d'],
+                            red: ['#dc2626', '#fef2f2', '#b91c1c']
+                        })[l.tone] || ['#ca8a04', '#fefce8', '#a16207'];
+                        return (0,
+                        T.jsxs)('div', {
+                            'data-class': 'kalite-referans',
+                            title: 'Bu operasyondan ' + e.quantity + ' adet kalite operasyonunda (' + o + '). T\u0131klay\u0131nca kalite kart\u0131 a\u00e7\u0131l\u0131r.' + ('onaylandi' === e.kalite_durum ? ' Onayland\u0131: kart\u0131n penceresinden "Teslim al".' : ''),
+                            onClick: () => q(e),
+                            style: {
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                padding: '6px 8px',
+                                marginBottom: 6,
+                                border: '1px dashed #cbd5e1',
+                                borderLeft: '3px solid ' + n[0],
+                                borderRadius: 6,
+                                background: 'rgba(248,250,252,.9)',
+                                fontSize: 11.5,
+                                color: '#475569',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden'
+                            },
+                            children: [(0,
+                            T.jsx)('span', {
+                                children: '\ud83d\udd0d'
+                            }), (0,
+                            T.jsx)('b', {
+                                style: {
+                                    color: '#0f172a'
+                                },
+                                children: e.quantity + ' adet'
+                            }), (0,
+                            T.jsx)('span', {
+                                style: {
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                },
+                                children: '\u2192 ' + o
+                            }), e.ayar_kontrolu ? (0,
+                            T.jsx)('span', {
+                                title: 'Tezgah bekliyor (ayar kontrol\u00fc)',
+                                style: {
+                                    color: '#dc2626',
+                                    fontWeight: 700
+                                },
+                                children: '\u23f8'
+                            }) : null, (0,
+                            T.jsx)('span', {
+                                style: {
+                                    marginLeft: 'auto',
+                                    padding: '1px 6px',
+                                    borderRadius: 4,
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    color: n[2],
+                                    background: n[1],
+                                    border: '1px solid ' + n[0] + '55',
+                                    flexShrink: 0
+                                },
+                                children: 'onaylandi' === e.kalite_durum ? 'Onayland\u0131 \u00b7 teslim al' : l.label || '\u0130nceleme Bekliyor'
+                            })]
+                        }, 'ref-' + e._id)
+                    }
                       , u = (e, t, l, n) => {
                         const a = 0 === t.length;
                         if (a && (!ge || 'hazir' === l))
@@ -512981,7 +513068,7 @@ __d(function(g, _r, i, _a, m, _e, d) {
                     ;
                     return (0,
                     T.jsxs)(T.Fragment, {
-                        children: [u('TAMAMLANDI', t, 'hazir', 'green'), u('\xdcRET\u0130MDE', l, 'devam', 'violet'), u('\xdcRET\u0130ME HAZIR', a, 'bekliyor', 'gray'), kq.length > 0 ? (0,
+                        children: [u('TAMAMLANDI', t, 'hazir', 'green'), u('\xdcRET\u0130MDE', l, 'devam', 'violet'), u('\xdcRET\u0130ME HAZIR', a, 'bekliyor', 'gray'), kq.length + kr.length > 0 ? (0,
                         T.jsxs)(o.default, {
                             style: W.sectionWrap,
                             dataSet: {
@@ -513004,12 +513091,12 @@ __d(function(g, _r, i, _a, m, _e, d) {
                                 }), (0,
                                 T.jsx)(r.default, {
                                     style: W.sectionCount,
-                                    children: kq.length
+                                    children: kq.length + kr.length
                                 })]
                             }), (0,
                             T.jsx)(o.default, {
                                 style: W.sectionBody,
-                                children: kq.map(c)
+                                children: [...kq.map(c), ...kr.map(pfRef)]
                             })]
                         }, 'kalite') : null, s.length > 0 ? (0,
                         T.jsxs)(o.default, {
@@ -515058,7 +515145,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                     class: 'card-resource'
                 },
                 style: ee.tagsRow,
-                children: [me && !e.kalite_karti ? (0,
+                children: [me ? (0,
                 E.jsxs)(l.default, {
                     dataSet: {
                         class: 'card-tag tag-machine'
@@ -515073,7 +515160,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                         style: ee.tagText,
                         numberOfLines: 1,
                         children: me
-                    }), ke ? (0,
+                    }), ke && Oe && pe ? (0,
                     E.jsx)(r.default, {
                         dataSet: {
                             class: 'card-hol-kod'
@@ -515116,7 +515203,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                         numberOfLines: 1,
                         children: Te
                     })]
-                }) : null, Oe ? (0,
+                }) : null, Oe && !pe ? (0,
                 E.jsxs)(l.default, {
                     dataSet: {
                         class: 'card-tag hol-capraz'
@@ -515218,7 +515305,19 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
                 alinan: e.teslim_alinan_adet,
                 eksik: Number(e.teslim_eksik || 0),
                 fazla: Number(e.teslim_fazla || 0)
-            }), Mt || _e || pe || e.kalite_karti || e.yeniden_islem || !e.notes ? null : (0,
+            }), e.kalite_karti && null != e.source_step_sequence && Number(e.source_step_sequence) !== Number(e.step_sequence) && e.qc_inspection?.prev_step_name ? (0,
+            E.jsx)(r.default, {
+                dataSet: {
+                    class: 'card-kalite-kaynak'
+                },
+                numberOfLines: 1,
+                style: {
+                    fontSize: 10.5,
+                    fontWeight: '600',
+                    color: e.ayar_kontrolu ? '#b91c1c' : f.BOARD_THEME.text3
+                },
+                children: '\u2190 ' + e.qc_inspection.prev_step_name + (e.ayar_kontrolu ? '  \u00b7  \u23f8 tezgah bekliyor' : '')
+            }) : null, Mt || _e || pe || e.kalite_karti || e.yeniden_islem || !e.notes ? null : (0,
             E.jsx)(r.default, {
                 style: ee.cardNotes,
                 numberOfLines: 2,
@@ -515583,8 +515682,10 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
         },
         row: {
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 8
+            gap: 8,
+            rowGap: 6
         },
         statusDot: {
             width: 16,
@@ -515645,14 +515746,17 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
         },
         tagsRow: {
             flexDirection: 'row',
-            flexWrap: 'wrap',
-            gap: 4,
+            flexWrap: 'nowrap',
+            overflow: 'hidden',
+            gap: 6,
             alignItems: 'center',
             marginTop: 6
         },
         tag: {
             flexDirection: 'row',
             alignItems: 'center',
+            flexShrink: 1,
+            minWidth: 0,
             gap: 4,
             paddingHorizontal: 6,
             paddingVertical: 2,
@@ -515696,6 +515800,8 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
             fontWeight: '700'
         },
         tagText: {
+            flexShrink: 1,
+            minWidth: 0,
             color: f.BOARD_THEME.text2,
             fontSize: 10,
             fontFamily: 'JetBrains Mono, monospace'
@@ -518766,8 +518872,24 @@ __d(function(g, r, _i, _a, m, _e, d) {
             kgSet(null)
         }
         , [H?._id, e])
-          , kgGonder = () => {
-            const sb = (kg || '').trim();
+          , kgHedef = () => {
+            // i\u015f emrinin g\u00f6r\u00fcn\u00fcr ara kalite operasyonu (sunucudaki kaliteHedefi ile ayn\u0131 kural)
+            const st = (N?.steps || []).slice().sort( (a, b) => Number(a.sequence) - Number(b.sequence))
+              , ad = x => String(x?.operation_name || x?.name || '').toLocaleLowerCase('tr-TR').replace(/\u0131/g, 'i')
+              , tes = st.findIndex(x => x?.is_tesviye || ad(x).includes('tesviye'))
+              , ak = x => {
+                const q = String(x?.qc_type || '').toLowerCase();
+                if ('final' === q || 'input' === q || 'final' === String(x?.type || '').toLowerCase())
+                    return !1;
+                return h.KALITE_STEP_TYPES.has(String(x?.type || x?.qc_type || '').toLowerCase()) || /kalite|ara kontrol/.test(ad(x))
+            }
+              , gor = st.filter( (x, i) => ak(x) && (tes < 0 || i > tes))
+              , ky = Number(G?.step_sequence);
+            return gor.find(x => Number(x.sequence) > ky) || gor[0] || null
+        }
+          , kgGonder = ay => {
+            const sb = (kg || '').trim()
+              , hd = kgHedef();
             I.qualityCheck({
                 source_card_id: G._id,
                 work_order_id: B,
@@ -518775,6 +518897,12 @@ __d(function(g, r, _i, _a, m, _e, d) {
                 quantity: 1,
                 ...sb ? {
                     sebep: sb
+                } : {},
+                ...hd ? {
+                    hedef_adim: Number(hd.sequence)
+                } : {},
+                ...ay ? {
+                    ayar_kontrolu: !0
                 } : {}
             }),
             kgSet(null),
@@ -518935,6 +519063,20 @@ __d(function(g, r, _i, _a, m, _e, d) {
             hint: q.canEditQuantity ? 'adet, tezgah, notlar' : 'tezgah, notlar',
             onPress: R
         }),
+        G.kalite_karti && 'onaylandi' === G.kalite_durum && ce.push({
+            id: 'teslim_al',
+            icon: '\u21a9',
+            label: 'Teslim al',
+            hint: '\u00fcretildi\u011fi operasyona d\u00f6ner',
+            onPress: () => {
+                I.qualityCheck({
+                    source_card_id: G._id,
+                    work_order_id: B,
+                    kalite_teslim_al: !0
+                }),
+                n()
+            }
+        }),
         G.kalite_karti || G.is_fire || 'hazirlik' === (G.category || 'uretim') || h.KALITE_STEP_TYPES.has((Y?.type || Y?.qc_type || '').toString().toLowerCase()) || ce.push({
             id: 'kaliteye_gonder',
             icon: 'K',
@@ -519015,7 +519157,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
                     E.jsx)(M, {
                         k: "Adet",
                         v: String(G.quantity)
-                    }), !ne && U ? (0,
+                    }), !ne && (U || G.kalite_karti) ? (0,
                     E.jsx)(M, {
                         k: "Tezgah",
                         v: G.machine_code || '\u2014'
@@ -519198,6 +519340,22 @@ __d(function(g, r, _i, _a, m, _e, d) {
                             },
                             children: 'Kaliteye g\u00f6nder \u00b7 1 adet'
                         }), (0,
+                        E.jsx)(i.default, {
+                            style: {
+                                fontSize: 12,
+                                color: '#78350f'
+                            },
+                            children: kgHedef() ? 'Hedef ad\u0131m: ' + ((0,
+                            h.stepDisplayName)(kgHedef()) || 'Kalite') + '  \u00b7  par\u00e7a bu kalite operasyonuna gider, burada referans\u0131 kal\u0131r' : 'Bu i\u015f emrinde kalite operasyonu yok: par\u00e7a bu s\u00fctunun KAL\u0130TE b\u00f6l\u00fcm\u00fcne d\u00fc\u015fer'
+                        }), (0,
+                        E.jsx)(i.default, {
+                            style: {
+                                fontSize: 12,
+                                fontWeight: '600',
+                                color: '#0f172a'
+                            },
+                            children: 'Ara kalite kontrol s\u00fcrecinde tezgah\u0131n durdurulmas\u0131n\u0131 ya da bekletilmesini gerektiren bir durum var m\u0131?'
+                        }), (0,
                         E.jsx)('input', {
                             type: 'text',
                             autoFocus: !0,
@@ -519208,7 +519366,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
                             onChange: ev => kgSet(ev.target.value),
                             onKeyDown: ev => {
                                 'Enter' === ev.key ? (ev.preventDefault(),
-                                kgGonder()) : 'Escape' === ev.key && (ev.preventDefault(),
+                                kgGonder(!1)) : 'Escape' === ev.key && (ev.preventDefault(),
                                 ev.stopPropagation(),
                                 kgSet(null))
                             }
@@ -519253,7 +519411,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
                             }), (0,
                             E.jsx)('button', {
                                 type: 'button',
-                                onClick: kgGonder,
+                                onClick: () => kgGonder(!1),
                                 style: {
                                     height: 32,
                                     padding: '0 14px',
@@ -519266,7 +519424,25 @@ __d(function(g, r, _i, _a, m, _e, d) {
                                     fontFamily: 'inherit',
                                     cursor: 'pointer'
                                 },
-                                children: 'Kaliteye g\u00f6nder'
+                                children: 'Hay\u0131r, g\u00f6nder'
+                            }), (0,
+                            E.jsx)('button', {
+                                type: 'button',
+                                onClick: () => kgGonder(!0),
+                                title: 'Kalite birimine aktar\u0131l\u0131r, talep kalite ekran\u0131nda en \u00fcstte durur ve karar verilene dek yan\u0131p s\u00f6ner',
+                                style: {
+                                    height: 32,
+                                    padding: '0 14px',
+                                    borderRadius: 6,
+                                    border: 0,
+                                    backgroundColor: '#dc2626',
+                                    color: '#fff',
+                                    fontSize: 13,
+                                    fontWeight: 700,
+                                    fontFamily: 'inherit',
+                                    cursor: 'pointer'
+                                },
+                                children: 'Evet, tezgah bekliyor'
                             })]
                         })]
                     }) : null]
@@ -553748,7 +553924,7 @@ __d(function(g, r, i, a, m, e, d) {
     });
     var R = r(d[0])
       , h = R.createElement
-      , API = 'undefined' != typeof location ? location.protocol + '//' + location.hostname + ':5000' : 'http://localhost:5000'
+      , API = 'undefined' != typeof location ? __pfApi() : __pfApi()
       , C = {
         sayfa: { padding: 32, maxWidth: 760, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', color: '#0f172a', overflowY: 'auto' },
         baslik: { fontSize: 28, fontWeight: 800, margin: '0 0 6px' },

@@ -20,7 +20,7 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
 |---|---|
 | `planflow-web/` | Derlenmiş Expo / React Native Web arayüzü. **Kaynak kod ve source map yok.** |
 | `planflow-web/_expo/static/js/web/AppEntry-145370556c156103eb725767540a0898.js` | Tek paket dosyası (~19,7 MB). Tüm düzenlemeler burada. |
-| `planflow-web/index.html` | Paketi yükler. Script adresindeki `?v=...` önbellek kırıcı (şu an `?v=20261129-sebep1`). |
+| `planflow-web/index.html` | Paketi yükler. Script adresindeki `?v=...` önbellek kırıcı (şu an `?v=20261201-kop3`). |
 | `test-sunucu/test-sunucu.js` | Sahte arka uç (Express + socket.io). API 5000, arayüz 8080. Genel `handle()` işleyicisi + özel eklemeler. |
 | `test-sunucu/akis-tahtasi.js` | **Yeni.** Akış Tahtası (`board:*`) ve kalite kararı (`inspection:claim/approve/...`) işleyicileri. |
 | `test-sunucu/veri-aktar.js` | Gerçek sunucudan **yalnızca okuyarak** veri çeker (`aktar()` fonksiyonu). Hem `VERI-AKTAR.bat` hem "Veri Çek" ekranı kullanır. |
@@ -48,6 +48,17 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
 - `test-sunucu/dosyalar/` isteğe bağlı (büyük). Kopyalanmazsa "Veri Çek" eksik fotoğrafları yeniden indirir.
 - Eski yedekler (`*.yedek-*`) isteğe bağlı; toplamı birkaç yüz MB.
 - **Uyarı:** `test-veri.json`, yedekleri ve `dosyalar/` gerçek şirket verisi içerir: müşteri adları, kişiler, parça görselleri, e-postalar. Bulut/USB ile taşırken dikkat et, paylaşma.
+
+## İki proje: ana proje ve küçük proje (2026-12-01, kullanıcı isteği)
+- **GitHub:** `xsnox0/PlanFlow-Test` **gizli** depo. Kullanıcı isteğiyle `test-sunucu/test-veri.json` (gerçek veri, ~86 MB) ve `ekran-goruntuleri/` da depoda. **Depo herkese açık yapılmamalı.** Yedekler, `dosyalar/`, `node_modules`, `araclar/` gitmez.
+  - Başka bilgisayarda: `git clone` → `cd test-sunucu` → `npm install` → `BASLAT.bat`: sizde nasıl görünüyorsa öyle (aynı veri).
+- **Ana proje** = depo kökü (bu dosyanın anlattığı her şey). Yerelde `http://localhost:8080`.
+- **Küçük proje** = `kucuk-proje/`: yalnızca test iş emri WO-2026-10161 (Akış Tahtası + kalite ekranı), giriş ekranı yok (dar mod). Uzak link olarak açılan sürüm.
+  - İçerik: `planflow-web/` (ana projenin paketi — kopya), `test-sunucu/` (ana projenin sunucu kodu — kopya) + **süzülmüş veri** `test-sunucu/test-veri.json` (~2 MB: test iş emri, kartları, hareketleri, muayeneleri, siparişi, makine/hol/operasyon/departman/rol tanımları; kullanıcılar e-postasız) + `uzak-ayar.json`.
+  - Yerelde: `kucuk-proje/KUCUK-BASLAT.bat` → `http://localhost:8090`.
+  - **Bulut (bilgisayar kapalıyken de açık):** kökteki `render.yaml` (Render Blueprint, ücretsiz plan). `rootDir: kucuk-proje`; dışarıya yalnızca kapı açılır: `UZAK_PORT=$PORT UZAK_HOST=0.0.0.0` (`uzak-kapi.js` `UZAK_HOST` desteği). API (5000) ve arayüz (8080) içeride. Ücretsiz plan 15 dk boşta kalınca uyur; yapılan değişiklikler yeniden başlayınca sıfırlanır. Render hesabını kullanıcı açar.
+  - **Güncelleme:** küçük proje kendiliğinden güncellenmez. Ana projede paket/sunucu değişince `planflow-web/` ve `test-sunucu/*.js` kopyalanır; veri ana projeden süzülerek yeniden üretilir (betik: `node kucuk-proje/kucuk-veri-uret.js test-sunucu/test-veri.json kucuk-proje/test-sunucu/test-veri.json` — test iş emrine `work_order_id`/`work_order_no` ile ait kayıtlar, kullanıcılardan yalnızca `_id,name,full_name,first_name,last_name,username,role,is_active,is_admin,department_id`).
+  - Bulut benzeri yerel deneme yapıldı (`API_PORT=5200 WEB_PORT=8280 UZAK_PORT=8290 UZAK_HOST=0.0.0.0`): yönlendirme, Veri Çek 403, yerel ağ IP'sinden erişim, socket (10 kart, 24 muayene), tarayıcıda tahta.
 
 **Ortam değişkenleri (isteğe bağlı, `test-sunucu.js`):**
 - `API_PORT`, `WEB_PORT`, `TEST_VERI` (veri dosyası yolu): ikinci bir deneme örneği çalıştırmak için.
@@ -102,17 +113,27 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
      - Denendi: kenar çubuğu (Siparişler → `/orders`), Akış Tahtası geri butonu (`/uretim-holleri`) yeni sekmede açıldı. Kart "tamamlandı" noktasında sunucuya olay gitmedi, kart değişmedi.
      - Sınır: Bir butonun işleyicisi sunucuya göndermeden önce ekranda bir şey açıyorsa (pencere, menü), orta tuşta da açılır. Sayfa geçişi 400 ms'den geç olursa mevcut sekmede olur.
   7. `tezgah-kalite-fire.js`: Kalitede tezgah yok, firede tezgah var (4398, 4408).
-     - Kalite kartı: kartta tezgah etiketi / "tezgah yok" yok. Pencerede Tezgah, Hol satırı ve Atama'daki Tezgah seçimi yok.
+     - Kalite kartı: "tezgah yok" uyarısı yok; tezgah atanmışsa etiketi GÖRÜNÜR (2026-11-29 kullanıcı isteğiyle geri açıldı). Pencerede Tezgah satırı salt okunur; Hol satırı ve Atama'daki Tezgah seçimi yok (değiştirilemez).
+     - Kalite kartı tezgahı, gönderildiği karttan gelir. Mevcut test kalite kartları tezgahsız kartlardan gönderildiği için tezgah boş.
      - Fire kartı: etiket satırı görünür (tezgah adı + hol, kişi). Tezgah yoksa "tezgah yok".
      - Sunucu (`akis-tahtasi.js`): kalite kartında `board:card_edit` `machine_id` yok sayılır. Kısmi tamamlamada açılan fire kartı tezgah/kişiyi kaynak karttan alır.
      - Gerçek sistemden gelen 4 fire kartından 3'ünde tezgah bilgisi yok; bunlarda "tezgah yok" görünür.
+     - Fire kartında "⇄ <hol> holünde" etiketi gizli (hol zaten tezgah etiketinde; iki kez görünüyordu).
   8. `kaliteye-gonder-sebep.js`: "Kaliteye gönder"de isteğe bağlı sebep (4408).
      - Buton artık hemen göndermez. Pencerede sarı bir alan açılır: sebep kutusu (en çok 300 karakter), "Vazgeç" / "Kaliteye gönder". Enter gönderir, Esc kapatır. Boş bırakılırsa sebepsiz gider.
      - İstek `board:quality_check { ..., kaliteye_gonder: true, sebep }`.
      - Sunucu (`akis-tahtasi.js`): sebep muayeneye (`issue_description` sonuna "· Sebep: …", ayrıca `sebep` alanı, ilk log), kalite kartına (`kalite_sebep`, notu) ve hareket olayına yazılır.
      - Kalite kartının penceresinde "Sebep" satırı görünür (kalite durumunun altında).
      - Gönderme veri kopyasıyla hazırlık sunucusunda denendi (sebepli/sebepsiz). Gerçek ekranda yalnızca alan açıldı ve Vazgeç denendi.
-  - **Uygulama sırası:** 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8. 5'ten önceki hal: `AppEntry...js.yedek-20261129-1310`. 6'dan önceki hal: `yedek-20261129-1317`. 7'den önceki hal (ve `akis-tahtasi.js`): `yedek-20261129-1336`. 8'den önceki hal (ve `akis-tahtasi.js`): `yedek-20261129-1537`.
+  9. `uzak-adres.js`: Sunucu adresi girilen adrese göre (uzaktan erişim için). Paketin başına `__pfApi()` eklenir; 14 sabit `'http://localhost:5000'` ve `http://<ad>:5000` biçimleri buna bağlanır.
+     - `localhost`/`127.0.0.1` → `http://localhost:5000`; 8080 portu (yerel ağ IP'si) → `<aynı ad>:5000`; diğer (uzak kapı/tünel) → `location.origin`.
+  10. `dar-mod.js`: Uzak "dar mod" (`window.__pfDar` varken; yerelde yok, etkisiz). 1747 kabuk: kenar menüsü, üst çubuk, mobil alt çubuk gizli. 1744 yönlendirici: izinli olmayan adres → Akış Tahtası.
+  11. `kalite-gecis.js`: Akış Tahtası'ndaki "🔬 Kalite x/y" düğmesi doğrudan kalite ekranına (`/inspection`) gider (4381). Önceden sağda yavaş açılan "kalite kayıtları" panelini açıyordu.
+  12. `etiket-tek-satir.js`: Kart etiketleri (tezgah, hol, kişi) tek satırda; sığmayan yazı "…" ile kısalır (4398 stilleri `tagsRow`, `tag`, `tagText`). Bütün kartlar. Otomatik kişi etiketiyle kartlar 100 px'e çıkmıştı, 77 px'e indi.
+  13. `kart-ferah.js`: Kart bilgileri ferah (4398). Adet satırı (`ee.row`) kırılabilir: "PLAN DIŞI" + durum rozeti sığmazsa rozet alt satıra iner, taşmaz. Tezgah etiketindeki hol kodu yalnızca fire kartında ve hol sütundan farklıysa (sütun başlığı holü zaten gösteriyor). Etiket boşluğu 6. Sonuç: "CNC-4-27", "Test Admin" kısalmadan sığıyor.
+  14. `kalite-operasyon.js`: "Kaliteye gönder" kalite OPERASYONUNA (4408, 4397, 4398). Ayrıntı: "### 7. Kaliteye gönderme — kalite operasyonu + referans".
+  - **Uygulama sırası:** 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14. 14'ten önceki hal (ve `akis-tahtasi.js`, `index.html`): `yedek-20261201-2216`. 13'ten önceki hal: `yedek-20261129-1643`. 12'den önceki hal: `yedek-20261129-1621`. 11'den önceki hal: `yedek-20261129-1618`. 5'ten önceki hal: `AppEntry...js.yedek-20261129-1310`. 6'dan önceki hal: `yedek-20261129-1317`. 7'den önceki hal (ve `akis-tahtasi.js`): `yedek-20261129-1336`. 8'den önceki hal (ve `akis-tahtasi.js`): `yedek-20261129-1537`. 9'dan önceki hal (ve `test-sunucu.js`, `.gitignore`): `yedek-20261129-1544`. 10'dan önceki hal (ve `test-sunucu.js`, `uzak-kapi.js`, `UZAK-ERISIM.bat`): `yedek-20261129-1556`.
+  - **Zinciri yeniden kurma:** `AppEntry...js.yedek-20261129-1310` → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 (bu sırayla). 2026-12-01'de 1310 → 5..13 zincirinin `yedek-20261201-2216` ile birebir aynı çıktığı doğrulandı.
   - `AppEntry...js.yedek-20261127-1559` = 1. yama uygulanmış hal. 2 ve 3 bunun üstüne uygulandı (doğrulandı).
   - Orijinal pakete (`.yedek-20261127-1534`) baştan 1→2→3 zinciri olarak **doğrulanmadı**.
 
@@ -133,6 +154,10 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
   - `board_card`, `board_event` (hareketler), `board_quality_approval`, `board_message`, `board_plan_date`.
   - `board_snapshot`: gerçek sistemin hammadde, duruş, plan durumu ve metrik bilgileri.
 - **Yayın:** Değişiklikler aynı iş emri odasına `board:state_patch` ile gider (`broadcast()`). Katılım bilgisi `board:presence_tick` ile yayılır.
+- **Kişi etiketi = en son işlem yapan (2026-11-29, kullanıcı isteği):** `handle()` işlemi yapanı `islemYapan`'a koyar; `broadcast()` oluşan/değişen kartlara `operator_id/operator_name` olarak yazar (`sonIslemYapan()`). Kalite kartında "Kaliteye gönder"en kişi, kalite kararından sonra kaliteci görünür.
+  - Hariç: `board:card_reorder` (sıralama) ve `board:card_edit` ile elle kişi seçimi (seçilen kişi kalır). Bağlantı kartları (`is_link`) hariç.
+  - Uzak (dar mod) bağlantıda herkes "Uzak Kullanıcı" olduğu için orada isimler ayırt edilmez.
+  - Hazırlık kopyasında denendi: A kaliteye gönderdi → kalite kartı A; B durum değiştirdi → kaynak kart B; sıralama değiştirmedi; elle seçim korundu.
 - **Ek düzeltme:** Üretim Holleri'nde iş emri kartına tıklayınca çökme düzeltildi. `workorder:get_by_hall` cevabına doğru biçimli `hall_machines` eklendi (`test-sunucu.js`, `hallMachines()`).
 
 ### 2. Tesviye'den önce "Ara Kalite" gizleniyor
@@ -212,6 +237,39 @@ Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başk
   - Sahte bir socket.io kaynağı yaz (giriş, `:get_all`, `board:get`, `GET /api/files/download/` cevaplasın).
   - `PLANFLOW_URL=http://localhost:<port>` ile ikinci bir örnek başlat (`API_PORT=5100` vb.).
   - Test sunucusunu kendi kendine kaynak yapma: genel `listPayload` büyük listeleri ~10 kez tekrarlıyor ve takılıyor.
+
+### 7. Kaliteye gönderme — kalite operasyonu + referans (2026-12-01, ekip kararı)
+- **Neden:** Ekip (Cevdet abi, Mertkan) eski görselleştirmeyi yetersiz buldu: kalite parçası üretim operasyonunun (ör. "torna 2.op") içinde gösterilince planlama/PDF'teki kalite operasyonuyla karışıyor; kaliteye ne zaman gönderileceği anlaşılmıyor. Fikir: kalite hem operasyon (rotadaki "Ara Kalite") hem üretim operasyonunda bir FAZ; faz, operasyona referans verir. Herhangi bir operasyondan göndermenin kapısı kapanmaz, parça üretildiği operasyonla ilişkili kalır.
+- **Akış:**
+  1. Kart penceresi → "Kaliteye gönder": gerçek sistemdeki "Ara Kalite Kontrol" sorusu (paket modül 4445 `AraKontrolAyarModal`'ın metni): "Hedef adım: Ara Kalite", tezgah durdurulmalı/bekletilmeli mi? → **Hayır, gönder** / **Evet, tezgah bekliyor** (+ isteğe bağlı sebep).
+  2. 1 adet (kartta 1 varsa tamamı) **kalite operasyonu sütununa** gider (`step_sequence` = kalite adımı, `source_step_sequence` = üretildiği operasyon). Kartta "← <üretildiği operasyon>" satırı; ayar kontrolünde "· ⏸ tezgah bekliyor" (kırmızı).
+  3. Üretildiği operasyonun **KALİTE fazında referans** (kesik çizgili satır, ekstra kart değil): "🔍 1 adet → Ara Kalite ⏸ İnceleme Bekliyor". Tıklayınca kalite kartı açılır. Yalnızca kart bir kalite tipli (`quality`/`kalite`) sütundaysa gösterilir (eski sürüklenmiş kartlar için yanlış referans çıkmasın).
+  4. Muayene: `step_name` kalite adımı, `prev_step_*` üretildiği operasyon, `ayar_kontrolu` (kalite ekranı en üstte yanıp sönerek gösterir — gerçek sistem özelliği), adet = gönderilen adet.
+  5. **Onay** → kart kalite sütununda yeşil kalır, referans "Onaylandı · teslim al". Kart penceresinde **"Teslim al"** (`board:quality_check { kalite_teslim_al }`) → kart üretildiği operasyona, gönderilmeden önceki durumuyla (`kalite_gonderen_status`, yoksa hazır) döner; `kalite_onayli: true`. Referans kaybolur.
+  6. **Hurda** → kart üretildiği operasyonun FİRE bölümüne. **Yeniden işlem** → üretildiği operasyona "üretime hazır".
+  7. Ara kalite sütununa **sürüklenen** üretim kartı da aynı işlevle gönderilir (tamamı; `card_move` + ayar sorusu gerçek sistemdeki gibi paketten gelir).
+- **Hedef seçimi (sunucu `kaliteHedefi`, pencere `kgHedef` aynı kural):** iş emrinin ara kalite adımı (tip `KALITE_STEP_TYPES`; `qc_type` final/input hariç); Tesviye'den önceki kalite adımları arayüzde gizli olduğundan hariç; kaynaktan sonraki ilk, yoksa ilk. **Hiç yoksa eski davranış:** aynı sütunun KALİTE bölümü.
+- **Adlar:** adı olmayan kalite adımı `stepDisplayName` kuralıyla adlanır (process → "Ara Kalite", final → "Son Kontrol", input → "Giriş Kalite"); sunucu `stepName()` de aynısını yapar.
+- **Kod:** sunucu `akis-tahtasi.js` → `araKaliteMi`, `kaliteHedefleri`, `kaliteHedefi`, `kaynakAdimi`, `kaliteyeGonder()`, `quality_check` içinde `kaliteye_gonder` / `kalite_teslim_al`, `card_move` başı, hurda/yeniden işlem `kaynakAdimi`. Paket: yama 14.
+- **Denendi (veri kopyasıyla, 5000/8080'de kopya `TEST_VERI`):** WO-2026-10161: 2. sütundan gönder (Evet, tezgah bekliyor) → Ara Kalite (#9) kalite kartı + 2. sütunda referans; muayene adım "Ara Kalite", önceki "Talaşlı İmalat 3 Eksen 1. Operasyon", ayar ✓; claim + onay → referans "Onaylandı · teslim al"; Teslim al → kart 2. sütuna "hazır" döndü, referans kalktı. Sürükleme (3. sütun 2 adet → #9) → kalite kartı (kaynak 3); hurda → 3. sütun FİRE. Görseller: `ekran-goruntuleri/kalite-op-1..4-*.png`.
+- **Açık sorular (ekiple netleşecek):** Teslim al'da kart yerine mi dönmeli, yoksa onayla birlikte bir sonraki operasyona mı geçmeli? Kısmi onayda (bir kısmı hurda) referans nasıl görünmeli? Birden fazla ara kalite adımı varsa kullanıcı seçsin mi?
+
+### 6. Uzaktan erişim — dar mod, şifresiz (internet tüneli, 2026-11-29)
+- **Kullanıcı kararı:** şifre ve giriş ekranı yok; tünelden yalnızca test iş emrinin Akış Tahtası + kalite ekranı. (Önce şifreli kapı yapılmıştı; kullanıcı şifresizi seçti, `uzak-sifre.txt` silindi.)
+- **Kapı:** `test-sunucu/uzak-kapi.js`, `test-sunucu.js` içinde `io.on('connection')` öncesinde kurulur, her zaman açılır. Yalnızca `127.0.0.1:8090` (`UZAK_PORT`) dinler.
+  - Sayfalar: yalnızca `/akis-tahtasi/<is_emri>` ve `/inspection`; diğer her adres (`/`, `/login` dahil) Akış Tahtası'na yönlenir. İş emri: `test-sunucu/uzak-ayar.json` `{ "is_emri": … }`, yoksa WO-2026-10161 (`6afc32eb9256fffc3c63ce3b`).
+  - Sayfaya `<head>` başında betik eklenir: `window.__pfDar` (izinli adresler) + "Uzak Kullanıcı" oturumu `persist:root`'a yazılır (giriş ekranı çıkmaz) + altta "Akış Tahtası | Kalite" geçiş çubuğu.
+  - REST: yalnızca `GET /api/files/download/*`. `/test/*` (Veri Çek) ve diğer `/api/*` → 403.
+  - Socket: kapıdan geçen istekler `x-pf-uzak: 1` ile işaretlenir (dışarıdan gelen aynı başlık silinir); `test-sunucu.js` bunu `uzak.darMi(socket)` ile tanır.
+    - **Kural (kullanıcı, 2026-11-29): test iş emri dışında hiçbir şey görünmez/yapılamaz; kalite ekranında da yalnızca o iş emri.**
+    - İzinli: `auth:*` (hep "Uzak Kullanıcı", `user_uzak`); `inspection:get_*` (çıktı süzülür) ve kimlikli `inspection:*` yalnızca test iş emrinin muayenesinde; `quality_control:get_*` (çıktı süzülür); `board:*` yalnızca test iş emri (`work_order_id`/`wo_id` ve kart kimlikleri kontrol edilir); okumalar `machine/hall/workorder/user/order/shipment/purchase:get_all`, `notification:get_all/join`, `activity:log_view`. Gerisi (quality_control yazma dahil) → `success:false`.
+    - Çıktı süzme (`uzak.suz`, `total/count/pagination` da düzeltilir): `workorder:get_all` → test iş emri; `inspection:*`/`quality_control:*` → test iş emrine ait (`work_order_id` ya da `work_order_no`); `order:get_all` → test iş emrinin siparişi; `shipment/purchase:get_all` → test iş emrine ait; `user:get_all` → e-posta vb. yok; `notification:get_all` → boş. Kalite ekranı 1657 yerine 17 muayene alır (hızlı).
+    - Yayınlar: uzak bağlantılar `uzak` odasında. `io.emit` sarılı (`uzak.yayinlariSuz`): odaya yalnızca test iş emrine ait yayın gider (ör. `inspection:updated`). Genel `:created/:updated` yayınları (`socket.broadcast.except('uzak')`) uzak odaya hiç gitmez.
+  - Hız: dosyalar bir kez gzip'lenip bellekte tutulur (paket 19,7 MB → 2,6 MB); sürümlü dosyalara 1 yıl önbellek.
+- **Paket:** yama 9 (`uzak-adres.js`) + yama 10 (`dar-mod.js`).
+- **Tünel:** `UZAK-ERISIM.bat` → `araclar/cloudflared.exe tunnel --url http://localhost:8090` (Cloudflare quick tunnel, hesap gerekmez). Adres (`https://….trycloudflare.com`) her açılışta değişir. `araclar/` GitHub'a gitmez. cloudflared 2026.11.2, imza: Cloudflare, Inc.
+- **Denendi:** kapı yönlendirmeleri, 403'ler, gzip; socket kısıtları (başka iş emri tahtası/kartı, stok, sipariş silme reddedildi; e-posta yok; iş emri listesi 1); tünel adresinde giriş ekranı olmadan Akış Tahtası ve kalite ekranı (1657 muayene, tünelden birkaç saniyede yüklenir). Yerel (5000/8080) kullanım değişmedi.
+- **Uyarı:** Tünel açıkken adresi bilen herkes bu iki ekrana (gerçek kalite verisi dahil) "Uzak Kullanıcı" olarak girer ve kalite/Akış Tahtası işlemi yapabilir. İş bitince tünel penceresini kapat.
 
 ## Yedekler (geri dönüş)
 

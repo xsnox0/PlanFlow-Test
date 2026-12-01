@@ -172,13 +172,13 @@ function handle(event, payload, socket) {
     const item = { is_active: true, ...pickBody(res, payload), _id: newId(), created_at: now(), updated_at: now() };
     item.id = item._id;
     items.push(item); save();
-    socket.broadcast.emit(`${res}:created`, item);
+    socket.broadcast.except('uzak').emit(`${res}:created`, item); // uzak (dar mod) bağlantıya gitmez
     return onePayload(res, item);
   }
   if (/^(update|edit|patch|set)/.test(action) || action.endsWith('_edit') || action.endsWith('_update')) {
     const item = find();
     if (item) { Object.assign(item, pickBody(res, payload), { _id: item._id, id: item.id, updated_at: now() }); save(); }
-    if (item) socket.broadcast.emit(`${res}:updated`, item);
+    if (item) socket.broadcast.except('uzak').emit(`${res}:updated`, item); // uzak (dar mod) bağlantıya gitmez
     return onePayload(res, item || null);
   }
   if (/^(delete|remove)/.test(action) || action.endsWith('_delete')) {
@@ -317,14 +317,30 @@ const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 1e8 })
 // Akış Tahtası (board:*) + kalite görevi durumları (inspection:claim/approve/...) — ayrıntı: akis-tahtasi.js
 const akisTahtasi = require('./akis-tahtasi')({ db, col, save, now, newId, io });
 
+// Uzak erişim kapısı (dar mod, şifresiz; 127.0.0.1:8090 -> tünel): ayrıntı uzak-kapi.js, UZAK-ERISIM.bat
+const uzak = require('./uzak-kapi')({ API_PORT, WEB_PORT, col, save, now, makeToken, asTestUser, ADMIN_ROLE });
+uzak.yayinlariSuz(io); // io.emit: uzak odaya yalnızca test iş emrine ait yayınlar
+
 io.on('connection', (socket) => {
-  console.log('[SOCKET] bağlandı', socket.id);
+  // kapıdan (tünelden) gelen bağlantı: yalnızca Akış Tahtası (test iş emri) + kalite ekranı
+  const darMod = uzak.darMi(socket);
+  if (darMod) socket.join(uzak.ODA);
+  console.log('[SOCKET] bağlandı', socket.id, darMod ? '(uzak, dar mod)' : '');
   let currentUser = null;
   socket.on('disconnect', () => akisTahtasi.onDisconnect(socket));
   socket.onAny((event, payload, ack) => {
-    console.log('[SOCKET]', event);
+    console.log('[SOCKET]', event, darMod ? '(uzak)' : '');
     let out;
-    if (event === 'auth:login') {
+    const engel = darMod ? uzak.engel(event, payload) : null;
+    if (engel) {
+      out = engel;
+    } else if (darMod && event.startsWith('auth:')) {
+      // uzak bağlantı her zaman "Uzak Kullanıcı" olarak çalışır
+      currentUser = uzak.kullanici();
+      out = event === 'auth:me' ? { success: true, user: currentUser }
+        : /^auth:(login|register|refresh)$/.test(event) ? { success: true, user: currentUser, access_token: makeToken(currentUser), refresh_token: makeToken(currentUser, 'refresh') }
+        : { success: true };
+    } else if (event === 'auth:login') {
       currentUser = makeUser(payload?.email || payload?.username || 'admin@test.local');
       out = { success: true, user: currentUser, access_token: makeToken(currentUser), refresh_token: makeToken(currentUser, 'refresh') };
     } else if (event === 'auth:register') {
@@ -361,6 +377,7 @@ io.on('connection', (socket) => {
         out.hall_sets = {};
       }
     }
+    if (darMod) out = uzak.suz(event, out); // uzak: e-posta vb. çıkar, iş emri listesini daralt
     socket.emit(event + '_response', out);
     if (typeof ack === 'function') ack(out);
   });

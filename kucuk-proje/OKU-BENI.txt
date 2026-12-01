@@ -1,0 +1,29 @@
+PlanFlow TEST - KUCUK PROJE
+===========================
+
+Ana projenin (bir ust klasor) kucultulmus kopyasi. Yalnizca test is emri
+WO-2026-10161'in Akis Tahtasi ve kalite ekrani acilir; giris ekrani yoktur.
+Veride (test-sunucu/test-veri.json) yalnizca bu is emri, ona bagli kartlar,
+hareketler, muayeneler ve makine/hol/operasyon tanimlari vardir.
+Kullanicilarin e-posta adresleri yoktur.
+
+Bilgisayarda calistirma
+-----------------------
+1) Node.js kurulu olmali (https://nodejs.org).
+2) KUCUK-BASLAT.bat'a cift tiklayin.
+3) Tarayicida http://localhost:8090 acilir.
+
+Bilgisayar kapaliyken de acik link (bulut, Render)
+--------------------------------------------------
+Depo kokundeki render.yaml bu klasoru Render'da calistirir.
+1) https://render.com adresinde hesap acin (GitHub ile giris).
+2) "New +" -> "Blueprint" -> bu GitHub deposunu secin -> "Apply".
+3) Birkac dakika sonra https://planflow-test-kucuk.onrender.com gibi bir adres verir.
+Not: Ucretsiz planda 15 dk kullanilmazsa uyur; ilk acilis ~1 dk surer.
+Yapilan degisiklikler sunucu yeniden baslayinca sifirlanir (veri GitHub'daki haline doner).
+
+Ana projeden yeniden uretme
+---------------------------
+Ana projede kod ya da veri degisirse kucuk proje kendiliginden guncellenmez.
+Arayuz (planflow-web) ve sunucu kodu ana projeden kopyalanir; veri ana projeden
+yalnizca test is emri suzulerek uretilir (CLAUDE.md, "Kucuk proje").

@@ -1,7 +1,9 @@
-# --- Gerçek şirket verisi: GitHub'a GİTMEZ ---
-# test verisi (müşteri, kişi, parça bilgisi) ve "Veri Çek"in aldığı yedekler
-test-sunucu/test-veri.json
+# --- Gerçek şirket verisi ---
+# 2026-12-01: kullanıcı isteğiyle test verisi (test-sunucu/test-veri.json) GİZLİ depoya GİDER
+# (başka bilgisayarda aynı görünüm için). Depo herkese açık yapılmamalı!
+# "Veri Çek"in aldığı yedekler (test-veri.yedek-*.json) gitmez.
 test-sunucu/test-veri*.json
+!test-sunucu/test-veri.json
 # iş emri fotoğrafları / ekleri ve test ortamında yüklenen dosyalar
 test-sunucu/dosyalar/
 test-sunucu/yuklemeler/
@@ -15,8 +17,19 @@ tasarim-ornekleri/*.jpg
 # --- Kurulumla gelenler (npm install) ---
 # Not: planflow-web/assets/node_modules arayüzün ikon fontlarıdır, GİDER.
 /test-sunucu/node_modules/
+/kucuk-proje/test-sunucu/node_modules/
+/kucuk-proje/test-sunucu/test-veri.yedek-*.json
+/kucuk-proje/test-sunucu/yuklemeler/
 
 # --- Sistem ---
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# --- Uzak erişim (GİTMEZ) ---
+# şifre ve indirilen tünel programı
+# (uzak-sifre.txt artık kullanılmıyor: dar mod şifresiz)
+test-sunucu/uzak-sifre.txt
+araclar/
+
+# --- Ekran görüntüleri: 2026-12-01'den beri gizli depoya GİDER (kişi/hol adları içerir) ---

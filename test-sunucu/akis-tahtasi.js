@@ -37,7 +37,17 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
 
   function stepName(s) {
     if (!s) return '';
-    return s.operation_name || s.name || opById(s.operation_type_id)?.name || '';
+    const ad = s.operation_name || s.name || opById(s.operation_type_id)?.name || '';
+    if (ad) return ad;
+    // adı olmayan kalite adımı: paketteki stepDisplayName ile aynı ad (2026-12-01)
+    const t = str(s.type).toLowerCase(), q = str(s.qc_type).toLowerCase();
+    if (t === 'quality' || t === 'kalite' || q) {
+      if (q === 'final' || q === 'son_kontrol' || t === 'final') return 'Son Kontrol';
+      if (q === 'input' || q === 'giris' || q === 'giriş') return 'Giriş Kalite';
+      if (q === 'process' || q === 'in_process' || q === 'ara') return 'Ara Kalite';
+      return `Kalite ${num(s.sequence)}`;
+    }
+    return '';
   }
   // iş emri adımlarının KOPYASI: operation_name ve plan tarihi eklenir, asıl veri değişmez
   function stepsOf(wo) {
@@ -58,6 +68,31 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
   }
   const stepOf = (wo, seq) => stepsOf(wo).find((s) => num(s.sequence) === num(seq)) || null;
   const stepLabel = (wo, seq) => stepName(stepOf(wo, seq)) || `Adım ${seq}`;
+
+  // ---------------- "Kaliteye gönder" hedefi: kalite OPERASYONU (2026-12-01) ----------------
+  // Ekip kararı: kaliteye gönderilen parça, iş emrindeki kalite operasyonuna (ör. "Ara Kalite") gider; kaynak
+  // operasyonun KALİTE bölümünde yalnızca referans (yer tutucu) görünür. Onaylanınca "Teslim al" ile geri döner.
+  // Ara kalite adımı: paketteki KALITE_STEP_TYPES ile aynı tipler; Giriş (input) / Son (final) kontrol değil.
+  // Arayüz Tesviye'den önceki kalite adımlarını gizlediği için onlar hedef olamaz.
+  const KALITE_TIPLERI = new Set(['kalite', 'inspection', 'process', 'in_process', 'final', 'quality']);
+  function araKaliteMi(s) {
+    if (!s) return false;
+    const qc = str(s.qc_type).toLowerCase();
+    if (qc === 'final' || qc === 'input' || str(s.type).toLowerCase() === 'final') return false;
+    return KALITE_TIPLERI.has(str(s.type || s.qc_type).toLowerCase()) || /kalite|ara kontrol/.test(trNorm(stepName(s)));
+  }
+  function kaliteHedefleri(wo) {
+    const st = stepsOf(wo);
+    const tes = st.findIndex((s) => s.is_tesviye);
+    return st.filter((s, i) => araKaliteMi(s) && (tes < 0 || i > tes));
+  }
+  // istenen adım geçerliyse o; yoksa kaynaktan sonraki ilk görünür ara kalite; yoksa ilk; hiç yoksa null (eski davranış)
+  function kaliteHedefi(wo, kaynakSeq, istenen) {
+    const h = kaliteHedefleri(wo);
+    if (istenen != null) { const s = h.find((x) => num(x.sequence) === num(istenen)); if (s) return s; }
+    return h.find((x) => num(x.sequence) > num(kaynakSeq)) || h[0] || null;
+  }
+  const kaynakAdimi = (card) => num(card.source_step_sequence ?? card.step_sequence, num(card.step_sequence));
 
   // ---------------- kalite kartı durumu ----------------
   const KALITE_DURUM = {
@@ -80,8 +115,9 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
     card.qc_inspection = {
       tone: d.tone,
       label: d.label,
-      step_name: 'Kalite',
-      prev_step_name: wo ? stepLabel(wo, card.step_sequence) : undefined,
+      step_name: wo && card.kalite_karti && num(card.step_sequence) !== kaynakAdimi(card) ? stepLabel(wo, card.step_sequence) : 'Kalite',
+      // parçanın geldiği (üretildiği) operasyon
+      prev_step_name: wo ? stepLabel(wo, card.kalite_karti ? kaynakAdimi(card) : card.step_sequence) : undefined,
       inspection_id: card.inspection_id || null,
     };
   }
@@ -310,7 +346,20 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
   }
 
   // Kart değişikliğini aynı iş emri odasındaki herkese yay (gönderen dahil; reducer upsert yaptığı için çift gelmesi zararsız)
+  // Kişi etiketi (operator_*): kartın kimin hesabından en son işlem gördüğünü gösterir (kullanıcı isteği 2026-11-29).
+  // handle() işlemi yapanı islemYapan'a koyar; broadcast() oluşan/değişen kartlara yazar.
+  // Böylece kalite kartında "Kaliteye gönder"en kişi görünür. Sıralama (card_reorder) ve elle kişi seçimi bunu yapmaz.
+  let islemYapan = null;
+  function sonIslemYapan(kartlar) {
+    if (!islemYapan || !islemYapan._id) return;
+    for (const c of kartlar) {
+      if (!c || typeof c !== 'object' || c.is_link) continue;
+      c.operator_id = islemYapan._id;
+      c.operator_name = userName(islemYapan);
+    }
+  }
   function broadcast(socket, wo, { created = [], updated = [], deleted = [], events = [], extra = {} } = {}) {
+    sonIslemYapan([...created, ...updated]);
     const patch = {
       work_order_id: wo._id,
       cards: { created, updated, deleted },
@@ -333,8 +382,11 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
 
   // ---------------- kalite görevi (inspection) ----------------
   // sebep: "Kaliteye gönder"de kullanıcının yazdığı isteğe bağlı sebep (yoksa null)
-  function createInspection(wo, card, user, sebep = null) {
-    const step = stepOf(wo, card.step_sequence);
+  // opts.ayar: "Evet, tezgah bekliyor" (ayar kontrolü) — kalite ekranı bunu en üstte, yanıp sönerek gösterir
+  function createInspection(wo, card, user, sebep = null, opts = {}) {
+    const kaynak = kaynakAdimi(card);
+    const step = stepOf(wo, kaynak);
+    const hedefStep = num(card.step_sequence) !== kaynak ? stepOf(wo, card.step_sequence) : null;
     const ins = {
       _id: newId(),
       inspection_no: `INS-${now().slice(0, 10).replace(/-/g, '')}-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
@@ -343,9 +395,9 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
       work_order_id: wo._id,
       work_order_no: wo.work_order_no,
       step_sequence: card.step_sequence,
-      step_name: 'Kalite Kontrol',
-      prev_step_sequence: card.step_sequence,
-      prev_step_name: stepName(step) || `Adım ${card.step_sequence}`,
+      step_name: hedefStep ? stepName(hedefStep) || 'Kalite Kontrol' : 'Kalite Kontrol',
+      prev_step_sequence: kaynak,
+      prev_step_name: stepName(step) || `Adım ${kaynak}`,
       machine_id: card.machine_id || null,
       machine_name: findMachine(card.machine_id)?.name || null,
       machine_code: card.machine_code || null,
@@ -354,14 +406,14 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
       requested_by: user?._id || null,
       requested_by_name: userName(user),
       requested_at: now(),
-      quantity: 1,
+      quantity: num(card.quantity, 1) || 1,
       status: 'pending',
       claimed_by: null,
       claimed_at: null,
       inspector_id: null,
       inspected_at: null,
       issue_type: 'routine',
-      issue_description: 'Akış tahtasından "Kaliteye gönder" (1 adet)' + (sebep ? ` · Sebep: ${sebep}` : ''),
+      issue_description: `Akış tahtasından "Kaliteye gönder" (${num(card.quantity, 1) || 1} adet)` + (sebep ? ` · Sebep: ${sebep}` : ''),
       sebep: sebep || null,
       decision_notes: null,
       scrap_quantity: 0,
@@ -370,12 +422,12 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
       measurements: [],
       attachments: [],
       attachment_deletions: [],
-      logs: [{ action: 'request', user_id: user?._id || null, timestamp: now(), notes: '1 adet için muayene talebi oluşturuldu (Akış Tahtası · Kaliteye gönder)' + (sebep ? ` · Sebep: ${sebep}` : '') }],
+      logs: [{ action: 'request', user_id: user?._id || null, timestamp: now(), notes: `${num(card.quantity, 1) || 1} adet için muayene talebi oluşturuldu (Akış Tahtası · Kaliteye gönder)` + (sebep ? ` · Sebep: ${sebep}` : '') }],
       tools_inspection: [],
       materials_inspection: [],
       card_id: card._id,
       kaynak: 'akis_tahtasi_kaliteye_gonder',
-      ayar_kontrolu: false,
+      ayar_kontrolu: !!opts.ayar,
       created_at: now(),
       updated_at: now(),
       is_deleted: false,
@@ -389,6 +441,52 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
 
   // Kalite ekranındaki durum değişikliği -> muayene kaydı güncellenir, bağlı kalite kartının rengi değişir
   const INSPECTION_ACTIONS = new Set(['claim', 'release_claim', 'start_review', 'approve', 'reject_scrap', 'reject_rework', 'revert_approval']);
+  // Kartı (ya da adet kadarını) kalite operasyonuna gönderir (2026-12-01).
+  //   hedef: kalite operasyonu adımı (kaliteHedefi). null ise eski davranış: aynı sütunun KALİTE bölümü.
+  //   Kalite kartı hedef sütunda durur; source_step_sequence = üretildiği operasyon (orada referans görünür).
+  //   ayar: "Evet, tezgah bekliyor" -> muayene ve kart ayar_kontrolu.
+  function kaliteyeGonder(wo, card, user, socket, { adet = 1, hedef = null, sebep = null, ayar = false } = {}) {
+    const kaynak = num(card.step_sequence);
+    const hedefSeq = hedef ? num(hedef.sequence) : kaynak;
+    adet = Math.max(1, Math.min(num(adet, 1), num(card.quantity)));
+    let kaliteKart;
+    const created = [], updated = [];
+    if (adet >= num(card.quantity)) {
+      // kartın tamamı gider
+      kaliteKart = card;
+      Object.assign(card, { kalite_karti: true, kalite_gonderen_status: card.status, status: 'bekliyor', kalite_sebep: sebep,
+        source_step_sequence: kaynak, step_sequence: hedefSeq, order: Date.now() });
+      touch(card);
+      updated.push(card);
+    } else {
+      kaliteKart = newCard(wo, user, {
+        step_sequence: hedefSeq, quantity: adet, status: 'bekliyor', kalite_karti: true,
+        machine_id: card.machine_id, operator_id: card.operator_id,
+        created_source: 'kaliteye_gonder', source_card_id: card._id, source_step_sequence: kaynak,
+        notes: `Kaliteye gönderildi (${adet} adet)` + (sebep ? ` · Sebep: ${sebep}` : ''),
+      });
+      kaliteKart.kalite_sebep = sebep;
+      kaliteKart.kalite_gonderen_status = card.status;
+      card.quantity -= adet;
+      touch(card);
+      created.push(kaliteKart);
+      updated.push(card);
+    }
+    if (ayar) kaliteKart.ayar_kontrolu = true;
+    const ins = createInspection(wo, kaliteKart, user, sebep, { ayar });
+    kaliteKart.inspection_id = ins._id;
+    applyKaliteDurum(kaliteKart, 'bekliyor', wo);
+    const yuk = { adet, kaliteye_gonder: true, muayene_no: ins.inspection_no, sebep, ayar_kontrolu: !!ayar, kaynak_step: kaynak, hedef_step: hedefSeq };
+    const ev = created.length
+      ? mkEvent(wo, user, 'kart_bol', card, { ...yuk, kaynak_kalan: card.quantity, bolunen_adet: adet, kalan: card.quantity, ayrik: 1 })
+      : mkEvent(wo, user, hedefSeq !== kaynak ? 'kart_tasi' : 'kart_duzenle', card, yuk);
+    broadcast(socket, wo, { created, updated, events: [ev] });
+    save();
+    return { success: true, created_cards: [kaliteKart], source_card_id: created.length ? card._id : null,
+      source_remaining: created.length ? card.quantity : null, event: ev, inspection_id: ins._id,
+      hedef_step: hedefSeq, metrics: metricsOf(wo, woCards(wo._id)) };
+  }
+
   function handleInspection(action, p, socket, user) {
     const id = p?.inspection_id || p?.id || p?._id;
     const ins = col('inspection').find((i) => i._id === id || i.id === id);
@@ -484,8 +582,14 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
       const q = num(card.quantity);
 
       if (action === 'reject_scrap') {
-        // HURDA: kart aynı sütunun FİRE (HURDA) bölümüne geçer; aynı adımdaki kalite hurdaları tek kartta toplanır
+        // HURDA: kart üretildiği operasyonun FİRE (HURDA) bölümüne geçer (kalite operasyonundaysa kaynağa döner);
+        // aynı adımdaki kalite hurdaları tek kartta toplanır
         wo.scrap_quantity = num(wo.scrap_quantity) + q;
+        if (card.kalite_karti && kaynakAdimi(card) !== num(card.step_sequence)) {
+          const kalitedeki = num(card.step_sequence);
+          card.step_sequence = kaynakAdimi(card);
+          card.source_step_sequence = kalitedeki;
+        }
         const mevcut = col('board_card').find((c) => c._id !== card._id && c.work_order_id === wo._id && c.is_fire && c.kalite_hurda &&
           num(c.step_sequence) === num(card.step_sequence) && c.status !== 'kapali');
         events.push(mkEvent(wo, user, 'kalite_fire', card, { adet: q, muayene_no: ins.inspection_no }));
@@ -504,7 +608,8 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
       } else if (action === 'reject_rework') {
         // YENİDEN İŞLEM: kart kaliteden çıkar, parçanın geldiği operasyon adımına "üretime hazır" olarak döner
         const hedefWo = ins.rework_target_wo_id ? findWo(ins.rework_target_wo_id) : null;
-        const geriAdim = card.kalite_karti ? num(card.step_sequence) : num(ins.prev_step_sequence) || num(card.step_sequence);
+        // kalite kartı üretildiği operasyona döner (kalite operasyonuna gönderilmişse kaynak adım)
+        const geriAdim = card.kalite_karti ? kaynakAdimi(card) : num(ins.prev_step_sequence) || num(card.step_sequence);
         wo.rework_quantity = num(wo.rework_quantity) + q;
         const eskiAdim = num(card.step_sequence);
         Object.assign(card, { kalite_karti: false, kalite_durum: undefined, yeniden_islem: true, status: 'bekliyor', order: Date.now(),
@@ -608,6 +713,10 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
         const from = num(card.step_sequence);
         const to = num(p.target_step_sequence);
         if (!stepOf(wo, to)) return fail('Hedef adım bulunamadı');
+        // Ara kalite operasyonuna sürüklenen üretim kartı = kaliteye gönderme (tamamı; muayene + kaynakta referans)
+        if (!card.kalite_karti && !card.is_fire && !card.is_link && araKaliteMi(stepOf(wo, to)) && !araKaliteMi(stepOf(wo, from))) {
+          return kaliteyeGonder(wo, card, user, socket, { adet: card.quantity, hedef: stepOf(wo, to), ayar: !!p.ayar_kontrolu });
+        }
         const div = to > from + 1 ? 'adim_atlama' : to < from ? 'geri_donus' : null;
         card.source_step_sequence = from;
         card.step_sequence = to;
@@ -811,42 +920,25 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
           if (!(card.quantity >= 1)) return fail('Kartta adet yok');
           // isteğe bağlı sebep (kart penceresinde yazılır): muayene açıklamasına, karta (kalite_sebep) ve harekete yazılır
           const sebep = String(p.sebep || '').trim().slice(0, 300) || null;
-          let kaliteKart;
-          let out;
-          let ev;
-          if (card.quantity === 1) {
-            // kartın tamamı KALİTE bölümüne geçer
-            kaliteKart = card;
-            card.kalite_karti = true;
-            card.kalite_gonderen_status = card.status;
-            card.status = 'bekliyor';
-            card.kalite_sebep = sebep;
-            touch(card);
-            const ins = createInspection(wo, card, user, sebep);
-            card.inspection_id = ins._id;
-            applyKaliteDurum(card, 'bekliyor', wo);
-            ev = mkEvent(wo, user, 'kart_duzenle', card, { adet: 1, kaliteye_gonder: true, muayene_no: ins.inspection_no, sebep });
-            broadcast(socket, wo, { updated: [card], events: [ev] });
-            out = { success: true, created_cards: [card], source_card_id: null, source_remaining: null, event: ev };
-          } else {
-            kaliteKart = newCard(wo, user, {
-              step_sequence: card.step_sequence, quantity: 1, status: 'bekliyor', kalite_karti: true,
-              machine_id: card.machine_id, operator_id: card.operator_id,
-              created_source: 'kaliteye_gonder', source_card_id: card._id, source_step_sequence: card.step_sequence,
-              notes: 'Kaliteye gönderildi (1 adet)' + (sebep ? ` · Sebep: ${sebep}` : ''),
-            });
-            kaliteKart.kalite_sebep = sebep;
-            const ins = createInspection(wo, kaliteKart, user, sebep);
-            kaliteKart.inspection_id = ins._id;
-            applyKaliteDurum(kaliteKart, 'bekliyor', wo);
-            card.quantity -= 1;
-            touch(card);
-            ev = mkEvent(wo, user, 'kart_bol', card, { kaynak_kalan: card.quantity, bolunen_adet: 1, kalan: card.quantity, ayrik: 1, muayene_no: ins.inspection_no, kaliteye_gonder: true, sebep });
-            broadcast(socket, wo, { created: [kaliteKart], updated: [card], events: [ev] });
-            out = { success: true, created_cards: [kaliteKart], source_card_id: card._id, source_remaining: card.quantity, event: ev };
-          }
+          // hedef: iş emrinin kalite operasyonu (yoksa eski davranış: aynı sütunun KALİTE bölümü)
+          const hedef = kaliteHedefi(wo, card.step_sequence, p.hedef_adim);
+          return kaliteyeGonder(wo, card, user, socket, { adet: 1, hedef, sebep, ayar: !!p.ayar_kontrolu });
+        }
+
+        // --- Teslim al: onaylanan kalite kartı üretildiği operasyondaki yerine döner (2026-12-01) ---
+        if (p.kalite_teslim_al) {
+          if (!card.kalite_karti) return fail('Bu kart kalitede değil');
+          if (card.kalite_durum !== 'onaylandi') return fail('Kart henüz onaylanmadı');
+          const eski = num(card.step_sequence);
+          const geri = kaynakAdimi(card);
+          Object.assign(card, { kalite_karti: false, step_sequence: geri, source_step_sequence: eski,
+            status: card.kalite_gonderen_status || 'hazir', kalite_teslim_alindi: now(), kalite_onayli: true, order: Date.now() });
+          delete card.kalite_durum; delete card.qc_inspection; delete card.kalite_gonderen_status;
+          touch(card);
+          const ev = mkEvent(wo, user, 'kart_tasi', card, { kaynak_step: eski, hedef_step: geri, adet: card.quantity, kalite_teslim_al: true });
+          broadcast(socket, wo, { updated: [card], events: [ev] });
           save();
-          return out;
+          return { success: true, card, created_cards: [], event: ev, metrics: metricsOf(wo, woCards(wo._id)) };
         }
 
         // --- mevcut akış: kalite adımında sonuç girişi (onay / ret / fire) ---
@@ -972,9 +1064,16 @@ module.exports = function akisTahtasi({ db, col, save, now, newId, io }) {
     hallMachines: () => hallData().hall_machines,
     handle(event, payload, socket, user) {
       const [res, action] = event.split(':');
-      if (res === 'board') return handleBoard(action, payload, socket, user);
-      if (res === 'inspection' && INSPECTION_ACTIONS.has(action)) return handleInspection(action, payload || {}, socket, user);
-      return undefined;
+      // kişi etiketi = karta en son işlem yapan (broadcast() içinde uygulanır); sıralama ve elle kişi seçimi hariç
+      const p = payload || {};
+      islemYapan = (res === 'board' && (action === 'card_reorder' || (action === 'card_edit' && p.operator_id !== undefined))) ? null : user || null;
+      try {
+        if (res === 'board') return handleBoard(action, payload, socket, user);
+        if (res === 'inspection' && INSPECTION_ACTIONS.has(action)) return handleInspection(action, p, socket, user);
+        return undefined;
+      } finally {
+        islemYapan = null;
+      }
     },
     onDisconnect,
   };
