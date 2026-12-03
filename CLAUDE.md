@@ -353,3 +353,7 @@ Test verisini değiştiren betikler de orada: `scripts/pf_*.js up|down test-sunu
   Geri alma dosyaları (`test-veri.json.*-geri.json`) .gitignore yüzünden depoda yok; iş bilgisayarında duruyor.
   UYARI: "Veri Çek" yapılırsa bu değişiklikler kaybolur.
 - `test-sunucu/workorder-silinen-ARM-20261203-1554.json`: kullanıcı onayıyla silinen iki deneme ARM iş emrinin kopyası.
+- **17:20 sonrası:** GE070101 altındaki 470 iş emri test verisinde TAMAMLANDI gösteriliyor (`coskun-abi-mbom/scripts/pf_urun_tamamla.js up|down`).
+  Butonda artık "k/N" yerine genel yüzde; iş emri listesi her Akış Tahtası açılışında tazelenir.
+- **Günlük rapor (Word, ekran görüntüleriyle):** `belgeler/PLANFLOW_GUNCELLEME_20261203.docx`.
+- İş bilgisayarındaki yerel klasör 2026-12-03 17:30'da bu deponun git kopyası yapıldı (önceden zip'ti): `git pull` / `git push` doğrudan çalışır.
