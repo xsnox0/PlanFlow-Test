@@ -364193,7 +364193,55 @@ __d(function(g, _r, _i, a, _m, _e, d) {
       , b = _r(d[21])
       , j = _r(d[22]);
     const y = (0,
-    v.girisSuzgeci)(/[^-]/)
+    v.girisSuzgeci)(/[^-]/), __pfAgacGovde = function(__p) {
+        var A = __p.siparis, ciz = __p.ciz, items = A.items || [];
+        var agac = n.useMemo(function() { return window.__pfAgacKur ? window.__pfAgacKur(A) : null }, [A]);
+        var _a = n.useState(function() { return new Set() }), acik = _a[0], setAcik = _a[1];
+        if (!agac) return items.map(function(e, i) { return ciz(e, i, null) });
+        var M = window.__pfAgacMetin || {}, no = [], cikti = [];
+        agac.kokler.forEach(function(k, ki) { (function ata(i, t) { no[i] = t; agac.cocuklar[i].forEach(function(c, ci) { ata(c, t + "." + (ci + 1)) }) })(k, String(ki + 1)) });
+        var degis = function(i) { setAcik(function(x) { var y = new Set(x); y.has(i) ? y.delete(i) : y.add(i); return y }) };
+        // Reddit tarzı zincir çizgileri (yalnızca görsel, tıklanmaz): her ata seviyesi için dikey çizgi, kendine kavisli bağlantı
+        var sonCocuk = function(p, x) { var cc = agac.cocuklar[p]; return cc[cc.length - 1] === x };
+        var cizgi = function(k, sinif) {
+            return (0, j.jsx)("span", { className: "pf-zincir " + sinif, style: { "--pf-k": k }, "aria-hidden": "true" }, sinif + k);
+        };
+        var zincir = function(i, yol, a) {
+            var sv = yol.length, z = [], acikCocuk = a && agac.cocuklar[i].length > 0;
+            for (var k = 0; k < sv; k++) {
+                // grubun (yol[k]) son satırı mı: k'dan aşağı her adım son çocuk ve satırın açık alt grubu yok
+                var son = !acikCocuk;
+                for (var m = k; son && m < sv; m++) son = sonCocuk(yol[m], m + 1 < sv ? yol[m + 1] : i);
+                // grubun son satırında çizgi ve kıvrım çizilmez
+                if (!son) z.push(cizgi(k, "pf-zincir-tam"));
+            }
+            var sonSatir = !acikCocuk && sv > 0 && sonCocuk(yol[sv - 1], i);
+            if (sv > 0 && !sonSatir) z.push(cizgi(sv - 1, "pf-zincir-kavis"));
+            if (acikCocuk) z.push(cizgi(sv, "pf-zincir-bas"));
+            return z;
+        };
+        var yaz = function(i, yol) {
+            yol = yol || [];
+            var c = agac.cocuklar[i], sv = agac.seviye[i], a = acik.has(i), e = items[i];
+            cikti.push(ciz(e, i, {
+                sinif: "pf-agac-satir" + (sv > 0 ? " pf-agac-alt" : "") + (a ? " pf-agac-acik" : ""),
+                stil: { "--pf-sev": sv },
+                no: [(0, j.jsx)("div", { children: no[i] }, "no"),
+                    c.length ? (0, j.jsx)("button", { type: "button", className: "pf-agac-bagli", key: "ac",
+                        title: (a ? M.kapat : M.ac) + " (" + c.length + ")", "aria-label": (a ? M.kapat : M.ac) + " (" + c.length + ")",
+                        onClick: function() { degis(i) },
+                        children: (0, j.jsx)(r.default, { name: a ? "chevron-down" : "chevron-right", size: 22, color: "currentColor" }) }) : null],
+                alt: sv > 0,
+                altYazi: M.altEkle,
+                alti: [(0, j.jsxs)("div", { className: "ovm-rev", children: [M.sas, ": ", e.line_number] }, "sas")
+                ].concat(zincir(i, yol, a)),
+                dugme: null
+            }));
+            a && c.forEach(function(x) { yaz(x, yol.concat(i)) });
+        };
+        agac.kokler.forEach(function(x) { yaz(x, []) });
+        return cikti;
+    }
       , N = `\n.ovm-shell{display:flex;flex-direction:column;height:100%;font-family:${o.nd.font}}\n.ovm-header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;border-bottom:1px solid ${o.nd.borderLight};background:${o.nd.surface};flex-shrink:0}\n.ovm-header h2{font-size:17px;font-weight:700;color:${o.nd.textPrimary};margin:0}\n.ovm-header-sub{font-size:12px;color:${o.nd.textTertiary};margin-top:2px}\n.ovm-header-actions{display:flex;align-items:center;gap:8px}\n.ovm-body{flex:1;overflow-y:auto;padding:24px 28px;background:${o.nd.bg}}\n.ovm-close{width:32px;height:32px;border-radius:8px;border:1px solid ${o.nd.borderLight};background:${o.nd.surface};display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}\n.ovm-close:hover{border-color:${o.nd.border};background:${o.nd.surfaceMuted}}\n\n/* Hero card */\n.ovm-hero{background:${o.nd.surface};border:1px solid ${o.nd.borderLight};border-radius:12px;padding:24px 28px;margin-bottom:20px}\n.ovm-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}\n.ovm-order-no{font-size:22px;font-weight:800;color:${o.nd.textPrimary};letter-spacing:-0.3px}\n.ovm-badges{display:flex;gap:6px;flex-wrap:wrap}\n.ovm-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:980px;font-size:11px;font-weight:700;color:#fff;letter-spacing:0.2px}\n\n/* Contractor block */\n.ovm-contractor{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid ${o.nd.borderLight}}\n.ovm-contractor-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:${o.nd.textTertiary};margin-bottom:4px}\n.ovm-contractor-name{font-size:15px;font-weight:600;color:${o.nd.textPrimary}}\n.ovm-contractor-code{font-size:12px;color:${o.nd.textSecondary};margin-top:2px}\n\n/* Info grid */\n.ovm-info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}\n.ovm-info-item .ovm-info-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:${o.nd.textTertiary};margin-bottom:3px}\n.ovm-info-item .ovm-info-value{font-size:13px;font-weight:600;color:${o.nd.textPrimary}}\n\n/* Notes */\n.ovm-notes{margin-top:20px;padding-top:20px;border-top:1px solid ${o.nd.borderLight}}\n.ovm-notes-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:${o.nd.textTertiary};margin-bottom:6px}\n.ovm-notes-text{font-size:13px;color:${o.nd.textSecondary};line-height:1.5}\n\n/* Items table section */\n.ovm-items-section{background:${o.nd.surface};border:1px solid ${o.nd.borderLight};border-radius:12px;overflow:hidden;margin-bottom:20px}\n.ovm-items-header{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid ${o.nd.borderLight}}\n.ovm-items-title{font-size:13px;font-weight:700;color:${o.nd.textPrimary}}\n\n/* Table */\n.ovm-table{width:100%;border-collapse:collapse}\n.ovm-table thead th{padding:10px 16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:${o.nd.textTertiary};background:${o.nd.surfaceMuted};border-bottom:1px solid ${o.nd.borderLight};text-align:left;white-space:nowrap}\n.ovm-table thead th.r{text-align:right}\n.ovm-table thead th.c{text-align:center}\n.ovm-table tbody td{padding:14px 16px;font-size:13px;color:${o.nd.textPrimary};border-bottom:1px solid ${o.nd.borderLight};vertical-align:top}\n.ovm-table tbody tr:last-child td{border-bottom:none}\n.ovm-table tbody td.r{text-align:right}\n.ovm-table tbody td.c{text-align:center}\n.ovm-table tbody td .ovm-pn{font-weight:700;font-size:13px;color:${o.nd.textPrimary}}\n.ovm-table tbody td .ovm-rev{font-size:11px;color:${o.nd.textSecondary};margin-top:1px}\n.ovm-table tbody td .ovm-desc{font-size:12px;color:${o.nd.textSecondary};margin-top:2px;max-width:260px}\n.ovm-table tbody td .ovm-item-note{font-size:11px;color:${o.nd.textTertiary};font-style:italic;margin-top:4px}\n.ovm-table tbody td .ovm-amount{font-weight:700;font-size:13px}\n\n/* Planned badge */\n.ovm-planned{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;border:1px solid}\n.ovm-planned.ok{background:${o.nd.greenBg};color:${o.nd.greenText};border-color:${o.nd.green}}\n.ovm-planned.partial{background:${o.nd.orangeBg};color:${o.nd.orangeText};border-color:${o.nd.orange}}\n.ovm-planned.over{background:${o.nd.redBg};color:${o.nd.red};border-color:${o.nd.red}}\n.ovm-planned.empty{background:${o.nd.surfaceMuted};color:${o.nd.textTertiary};border-color:${o.nd.border}}\n.ovm-planned.clickable{cursor:pointer;transition:opacity .12s;font-family:inherit}\n.ovm-planned.clickable:hover{opacity:0.75}\nbutton.ovm-planned{all:unset;display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;border:1px solid;box-sizing:border-box}\n\n/* Action btn */\n.ovm-action-btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;font-family:inherit;display:inline-flex;align-items:center;gap:5px}\n.ovm-action-btn.primary{background:${o.nd.accent};color:#fff;border:1px solid ${o.nd.accent}}\n.ovm-action-btn.primary:hover{background:${o.nd.accentHover}}\n.ovm-action-btn.outline{background:${o.nd.surface};color:${o.nd.textSecondary};border:1px solid ${o.nd.border}}\n.ovm-action-btn.outline:hover{border-color:${o.nd.accent};color:${o.nd.accent}}\n.ovm-action-btn:disabled{opacity:0.45;cursor:not-allowed}\n\n/* Totals */\n.ovm-totals{padding:16px 20px;border-top:1px solid ${o.nd.borderLight};background:${o.nd.surfaceMuted};display:flex;justify-content:flex-end;gap:32px}\n.ovm-total-item{text-align:right}\n.ovm-total-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:${o.nd.textTertiary};margin-bottom:2px}\n.ovm-total-value{font-size:15px;font-weight:700;color:${o.nd.textPrimary}}\n.ovm-total-value.accent{color:${o.nd.accent};font-size:17px}\n\n/* FAI badge */\n.ovm-fai{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;background:${o.nd.orangeBg};color:${o.nd.orangeText};margin-left:6px}\n\n/* Attachments */\n.ovm-attachments{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}\n.ovm-att{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;background:${o.nd.surfaceMuted};border:1px solid ${o.nd.borderLight};font-size:11px;color:${o.nd.textSecondary}}\n`
       , _ = () => (0,
     j.jsx)("style", {
@@ -364736,7 +364784,7 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                                         })
                                     }), (0,
                                     j.jsx)("tbody", {
-                                        children: A.items?.map( (e, n) => {
+                                        children: (0, j.jsx)(__pfAgacGovde, { siparis: A, ciz: (e, n, __ek) => {
                                             const t = e.planned_quantity || 0
                                               , i = e.quantity || 1
                                               , l = t >= i
@@ -364751,13 +364799,15 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                                             var p, x;
                                             return (0,
                                             j.jsxs)("tr", {
+                                                className: __ek ? __ek.sinif : void 0,
+                                                style: __ek ? __ek.stil : void 0,
                                                 children: [(0,
                                                 j.jsx)("td", {
                                                     style: {
                                                         fontWeight: 600,
                                                         color: o.nd.textSecondary
                                                     },
-                                                    children: e.line_number
+                                                    children: __ek ? __ek.no : e.line_number
                                                 }), (0,
                                                 j.jsxs)("td", {
                                                     children: [(0,
@@ -364772,7 +364822,7 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                                                     j.jsxs)("div", {
                                                         className: "ovm-rev",
                                                         children: ["Rev: ", e.revision]
-                                                    }) : null, e.seri_kafile_no ? (0,
+                                                    }) : null, __ek ? __ek.alti : null, e.seri_kafile_no ? (0,
                                                     j.jsxs)("div", {
                                                         className: "ovm-rev",
                                                         children: ["Seri/Kafile: ", e.seri_kafile_no]
@@ -364786,7 +364836,7 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                                                     children: [(0,
                                                     j.jsx)("div", {
                                                         children: e.description
-                                                    }), e.notes ? (0,
+                                                    }), __ek ? __ek.dugme : null, e.notes ? (0,
                                                     j.jsxs)("div", {
                                                         className: "ovm-item-note",
                                                         children: ["Not: ", e.notes]
@@ -364863,12 +364913,12 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                                                         className: "ovm-action-btn " + (l ? "outline" : "primary"),
                                                         disabled: !ie,
                                                         onClick: () => ie && oe(e),
-                                                        children: ie ? l ? "D\xfczenle" : "\u0130\u015f Emri Ekle" : "Onay Gerekli"
+                                                        children: ie ? l ? "D\xfczenle" : __ek && __ek.alt ? __ek.altYazi : "\u0130\u015f Emri Ekle" : "Onay Gerekli"
                                                     }) : null
                                                 })]
                                             }, n)
                                         }
-                                        )
+                    })
                                     })]
                                 }), (0,
                                 j.jsxs)("div", {
@@ -365251,12 +365301,16 @@ __d(function(g, r, _i, a, m, e, d) {
       , u = (n, u, o, l) => {
         if (!u || !Array.isArray(n))
             return [];
-        let _ = n.filter(n => String(n?.order_id || '') === String(u)).filter(n => !n?.parent_work_order_id);
+        const __hepsi = n.filter(n => String(n?.order_id || '') === String(u));
+        let _ = __hepsi.filter(n => !n?.parent_work_order_id);
         const c = null == o || '' === o ? null : String(o);
         if (null != c) {
             const n = _.filter(n => t(n) === c);
             if (n.length > 0)
                 return n;
+            const __alt = __hepsi.filter(x => x?.parent_work_order_id && t(x) === c);
+            if (__alt.length > 0)
+                return __alt;
             if (_.some(n => null != t(n)))
                 return []
         }
@@ -512465,6 +512519,220 @@ __d(function(g, _r, i, _a, m, _e, d) {
         h.useAppSelector)(e => e.board?.byWoId?.[xe]?.cards ?? S)
           , pfAdimlar = (0,
         h.useAppSelector)(e => e.board?.byWoId?.[xe]?.work_order?.steps ?? S)
+          , pfWoList = (0,
+        h.useAppSelector)(e => e.workorder?.workOrders ?? S)
+          , pfDispatch = (0,
+        h.useAppDispatch)()
+          , pfWoIste = (0,
+        t.useEffect)( () => {
+            if (!document.getElementById('pf-birlesen-stil')) {
+                const st = document.createElement('style');
+                st.id = 'pf-birlesen-stil';
+                st.textContent = '.pf-kart-sarici [data-class~="card"]{padding-bottom:50px!important}';
+                document.head.appendChild(st)
+            }
+            if (!pfWoList.length && !window.__pfWoIstendi) {
+                window.__pfWoIstendi = !0;
+                try { pfDispatch((0, _r(1624).getAllWorkOrdersRequest)()) } catch (e) {}
+            }
+        }, [pfWoList.length])
+          , pfBir = (0,
+        t.useMemo)( () => pfWoList.filter(w => w && !w.is_deleted && xe && String(w.parent_work_order_id || '') === xe).sort( (a, b) => String(a.work_order_no || '').localeCompare(String(b.work_order_no || ''), 'tr', { numeric: !0 })), [pfWoList, xe])
+          , pfDurumRenk = { 'Tamamland\u0131': '#10B981', '\xdcretimde': '#8B5CF6', 'Planlamada': '#94A3B8' }
+          , pfOran = w => null != w.pf_genel ? Math.max(0, Math.min(1, Number(w.pf_genel) || 0)) : 'Tamamland\u0131' === w.status ? 1 : Math.max(0, Math.min(1, Math.max(Number(w.completed_quantity) || 0, Number(w.pf_uretilen) || 0) / (Number(w.planned_quantity ?? w.quantity) || 1)))
+          , pfCubuk = (oran, yuk) => (0,
+        T.jsx)("div", {
+            role: "progressbar",
+            "aria-valuemin": 0,
+            "aria-valuemax": 100,
+            "aria-valuenow": Math.round(oran * 100),
+            style: { flex: 1, height: yuk || 4, background: '#EDE9FE', borderRadius: 99, overflow: 'hidden' },
+            children: (0,
+            T.jsx)("div", {
+                style: { width: Math.round(oran * 100) + '%', height: '100%', background: oran >= 1 ? '#10B981' : '#8B5CF6', borderRadius: 99, transition: 'width .3s ease' }
+            })
+        })
+          , pfKart = w => (0,
+        T.jsxs)("div", {
+            role: "link",
+            tabIndex: 0,
+            title: w.work_order_no + " \u2014 ak\u0131\u015f tahtas\u0131n\u0131 a\xe7",
+            onClick: () => window.location.assign('/akis-tahtasi/' + w._id),
+            onKeyDown: e => { 'Enter' === e.key && window.location.assign('/akis-tahtasi/' + w._id) },
+            style: { background: '#fff', border: '1px solid #E5E7EB', borderLeft: '3px solid #8B5CF6', borderRadius: 10, padding: '9px 11px', margin: '0 0 8px', cursor: 'pointer', boxShadow: '0 1px 2px rgba(15,23,42,.06)' },
+            children: [(0,
+            T.jsx)("div", {
+                style: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontWeight: 700, fontSize: 13, color: '#312E81', letterSpacing: .2 },
+                children: w.work_order_no
+            }), (0,
+            T.jsx)("div", {
+                style: { fontSize: 11.5, color: '#334155', marginTop: 3, lineHeight: 1.35 },
+                children: [w.product_code, w.product_name].filter(Boolean).join(' \xb7 ')
+            }), (0,
+            T.jsxs)("div", {
+                style: { display: 'flex', alignItems: 'center', gap: 6, marginTop: 5, fontSize: 10.5, color: '#64748B' },
+                children: [(0,
+                T.jsx)("span", {
+                    style: { width: 7, height: 7, borderRadius: 4, background: pfDurumRenk[w.status] || '#F59E0B', display: 'inline-block' }
+                }), (w.planned_quantity ?? w.quantity ?? 0) + ' adet \xb7 ' + (w.status || '')]
+            }), (0,
+            T.jsxs)("div", {
+                style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 },
+                children: [pfCubuk(pfOran(w), 4), (0,
+                T.jsx)("span", {
+                    style: { fontSize: 10.5, fontWeight: 600, color: pfOran(w) >= 1 ? '#059669' : '#6D28D9', minWidth: 32, textAlign: 'right' },
+                    children: '%' + Math.round(pfOran(w) * 100)
+                })]
+            })]
+        }, w._id)
+          , [pfAcik, pfSetAcik] = (0,
+        t.useState)(!1)
+          , [pfAra, pfSetAra] = (0,
+        t.useState)('')
+          , pfEsc = (0,
+        t.useEffect)( () => {
+            if (!pfAcik) return;
+            const k = e => { 'Escape' === e.key && pfSetAcik(!1) };
+            window.addEventListener('keydown', k);
+            return () => window.removeEventListener('keydown', k)
+        }, [pfAcik])
+          , pfBitti = pfBir.filter(w => pfOran(w) >= 1).length
+          , pfToplam = pfBir.reduce( (a, w) => a + (Number(w.planned_quantity ?? w.quantity ?? 0) || 0), 0)
+          , pfUretilen = pfBir.reduce( (a, w) => a + pfOran(w) * (Number(w.planned_quantity ?? w.quantity ?? 0) || 0), 0)
+          , pfYuzde = pfBir.length ? pfBir.reduce( (a, w) => a + pfOran(w), 0) / pfBir.length : 0
+          , pfSuzulmus = pfAra.trim() ? pfBir.filter(w => [w.work_order_no, w.product_code, w.product_name].join(' ').toLocaleLowerCase('tr').includes(pfAra.trim().toLocaleLowerCase('tr'))) : pfBir
+          , pfPortal = _r(38).createPortal || _r(38).default?.createPortal
+          , pfListe = pfAcik && pfPortal ? pfPortal((0,
+        T.jsx)("div", {
+            onClick: () => pfSetAcik(!1),
+            style: { position: 'fixed', inset: 0, zIndex: 2147483000, background: 'rgba(15,23,42,.38)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 },
+            children: (0,
+            T.jsxs)("div", {
+                role: "dialog",
+                "aria-label": "Birle\u015ftirilecek par\xe7alar",
+                onClick: e => e.stopPropagation(),
+                style: { background: '#F8FAFC', borderRadius: 14, width: 'min(560px, 94vw)', maxHeight: '82vh', display: 'flex', flexDirection: 'column', boxShadow: '0 24px 60px rgba(15,23,42,.30)', overflow: 'hidden' },
+                children: [(0,
+                T.jsxs)("div", {
+                    style: { display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', background: '#fff', borderBottom: '1px solid #E5E7EB' },
+                    children: [(0,
+                    T.jsxs)("div", {
+                        style: { flex: 1, minWidth: 0 },
+                        children: [(0,
+                        T.jsx)("div", {
+                            style: { fontWeight: 700, fontSize: 15, color: '#0F172A' },
+                            children: "Birle\u015ftirilecek Par\xe7alar \xb7 " + pfBir.length
+                        }), (0,
+                        T.jsx)("div", {
+                            style: { fontSize: 11.5, color: '#64748B', marginTop: 2 },
+                            children: pfBir.length + ' alt kalem \xb7 toplam ' + pfToplam + ' adet \xb7 ' + pfBitti + ' tamamland\u0131'
+                        }), (0,
+                        T.jsxs)("div", {
+                            style: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 },
+                            children: [pfCubuk(pfYuzde, 7), (0,
+                            T.jsx)("span", {
+                                style: { fontSize: 12, fontWeight: 700, color: pfYuzde >= 1 ? '#059669' : '#5B21B6', minWidth: 40, textAlign: 'right' },
+                                children: '%' + Math.round(pfYuzde * 100)
+                            })]
+                        })]
+                    }), (0,
+                    T.jsx)("button", {
+                        type: "button",
+                        "aria-label": "Kapat",
+                        onClick: () => pfSetAcik(!1),
+                        style: { border: 0, background: '#F1F5F9', color: '#334155', width: 30, height: 30, borderRadius: 15, fontSize: 18, lineHeight: '30px', cursor: 'pointer' },
+                        children: "\xd7"
+                    })]
+                }), (0,
+                T.jsx)("div", {
+                    style: { padding: '10px 16px 0' },
+                    children: (0,
+                    T.jsx)("input", {
+                        value: pfAra,
+                        autoFocus: !0,
+                        onChange: e => pfSetAra(e.target.value),
+                        placeholder: "Ara: i\u015f emri, par\xe7a no, ad...",
+                        style: { width: '100%', boxSizing: 'border-box', border: '1px solid #E2E8F0', borderRadius: 9, padding: '8px 11px', fontSize: 13, outline: 'none', background: '#fff' }
+                    })
+                }), (0,
+                T.jsx)("div", {
+                    style: { overflowY: 'auto', padding: '10px 16px 14px' },
+                    children: pfSuzulmus.length ? pfSuzulmus.map(pfKart) : (0,
+                    T.jsx)("div", {
+                        style: { color: '#94A3B8', fontStyle: 'italic', fontSize: 12, padding: 10, textAlign: 'center' },
+                        children: "e\u015fle\u015fen par\xe7a yok"
+                    })
+                })]
+            })
+        }), document.body) : null
+          , pfBirlesen = pfBir.length ? (0,
+        T.jsxs)(o.default, {
+            style: W.sectionWrap,
+            dataSet: { class: 'col-section col-section-birlesen' },
+            children: [(0,
+            T.jsxs)("div", {
+                role: "button",
+                tabIndex: 0,
+                title: "Birle\u015ftirilecek par\xe7alar\u0131 g\xf6ster",
+                onClick: () => pfSetAcik(!0),
+                onKeyDown: e => { ('Enter' === e.key || ' ' === e.key) && (e.preventDefault(), pfSetAcik(!0)) },
+                style: { background: '#fff', border: '1px solid #E5E7EB', borderLeft: '3px solid #8B5CF6', borderRadius: 10, padding: '10px 12px', margin: '0 0 8px', cursor: 'pointer', boxShadow: '0 1px 2px rgba(15,23,42,.06)' },
+                children: [(0,
+                T.jsxs)("div", {
+                    style: { display: 'flex', alignItems: 'baseline', gap: 8 },
+                    children: [(0,
+                    T.jsx)("span", {
+                        style: { fontWeight: 800, fontSize: 22, color: '#312E81', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
+                        children: pfBir.length
+                    }), (0,
+                    T.jsx)("span", {
+                        style: { fontWeight: 700, fontSize: 12.5, color: '#0F172A' },
+                        children: "Birle\u015ftirilecek Par\xe7alar"
+                    }), (0,
+                    T.jsx)("span", {
+                        style: { marginLeft: 'auto', color: '#8B5CF6', fontSize: 16 },
+                        children: "\u203a"
+                    })]
+                }), (0,
+                T.jsx)("div", {
+                    style: { fontSize: 10.5, color: '#64748B', marginTop: 4 },
+                    children: pfBir.length + ' alt kalem · toplam ' + pfToplam + ' adet \xb7 ' + pfBitti + ' / ' + pfBir.length + ' tamamland\u0131'
+                }), (0,
+                T.jsx)("div", {
+                    style: { display: 'flex', marginTop: 7 },
+                    children: pfCubuk(pfYuzde, 5)
+                })]
+            }, 'kart')]
+        }, 'pf-birlesen') : null
+          , pfButon = (0,
+        T.jsxs)("button", {
+            type: "button",
+            title: "Birle\u015ftirilecek par\xe7alar\u0131 g\xf6ster (" + pfBir.length + ")",
+            "aria-label": "Birle\u015ftirilecek par\xe7alar\u0131 g\xf6ster",
+            onPointerDown: e => e.stopPropagation(),
+            onMouseDown: e => e.stopPropagation(),
+            onTouchStart: e => e.stopPropagation(),
+            onClick: e => { e.stopPropagation(), e.preventDefault(), pfSetAcik(!0) },
+            style: { position: 'absolute', right: 9, bottom: 9, zIndex: 3, display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', gap: 4, minWidth: 118, border: '1px solid #DDD6FE', background: '#F5F3FF', color: '#5B21B6', borderRadius: 7, padding: '4px 8px 5px', fontSize: 11, fontWeight: 600, lineHeight: '15px', cursor: 'pointer' },
+            children: [(0,
+            T.jsxs)("span", {
+                style: { display: 'flex', alignItems: 'center', gap: 5 },
+                children: [(0,
+                T.jsx)("span", {
+                    "aria-hidden": "true",
+                    style: { fontSize: 12 },
+                    children: "\u29c9"
+                }), pfBir.length + ' alt kalem', (0,
+                T.jsx)("span", {
+                    style: { marginLeft: 'auto', paddingLeft: 6, fontWeight: 500, color: '#7C3AED' },
+                    children: pfBitti + '/' + pfBir.length
+                })]
+            }), (0,
+            T.jsx)("span", {
+                style: { display: 'flex' },
+                children: pfCubuk(pfYuzde, 3)
+            })]
+        })
           , Se = e => {
             if (Number(e.step_sequence) === de)
                 return !0;
@@ -512925,13 +513193,13 @@ __d(function(g, _r, i, _a, m, _e, d) {
                       , s = n.filter(e => e.is_fire).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')))
                       , kq = n.filter(e => e.kalite_karti && !e.is_fire).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')))
                       , kr = (pfTum || []).filter(e => e && e.kalite_karti && !e.is_fire && Number(e.step_sequence) !== de && Number(e.source_step_sequence ?? e.step_sequence) === de && (pfAdimlar || []).some(t => Number(t.sequence) === Number(e.step_sequence) && ['quality', 'kalite'].includes(String(t.type || '').toLowerCase()))).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')));
-                    if (0 === e.length && 0 === s.length && 0 === kq.length && 0 === kr.length && !ge)
+                    if (0 === e.length && 0 === s.length && 0 === kq.length && 0 === kr.length && !ge && !(pfBir.length && 0 === (pfTum || []).length && de === G))
                         return (0,
                         T.jsx)(r.default, {
                             style: W.emptyText,
                             children: "kart yok"
                         });
-                    const c = e => (0,
+                    const __pfC = e => (0,
                     T.jsx)(_.BoardCard, {
                         card: e,
                         onPress: () => q(e),
@@ -512952,6 +513220,8 @@ __d(function(g, _r, i, _a, m, _e, d) {
                         highlightedPartiId: re,
                         onPartiHighlight: le
                     }, e._id)
+                      , c = e => pfBir.length ? (0,
+                    T.jsxs)("div", { className: "pf-kart-sarici", style: { position: "relative" }, children: [__pfC(e), pfButon] }, e._id) : __pfC(e)
                       , pfRef = e => {
                         const t = (pfAdimlar || []).find(t => Number(t.sequence) === Number(e.step_sequence))
                           , o = t ? (0,
@@ -513068,7 +513338,7 @@ __d(function(g, _r, i, _a, m, _e, d) {
                     ;
                     return (0,
                     T.jsxs)(T.Fragment, {
-                        children: [u('TAMAMLANDI', t, 'hazir', 'green'), u('\xdcRET\u0130MDE', l, 'devam', 'violet'), u('\xdcRET\u0130ME HAZIR', a, 'bekliyor', 'gray'), kq.length + kr.length > 0 ? (0,
+                        children: [pfListe, 0 === (pfTum || []).length && de === G ? pfBirlesen : null, u('TAMAMLANDI', t, 'hazir', 'green'), u('\xdcRET\u0130MDE', l, 'devam', 'violet'), u('\xdcRET\u0130ME HAZIR', a, 'bekliyor', 'gray'), kq.length + kr.length > 0 ? (0,
                         T.jsxs)(o.default, {
                             style: W.sectionWrap,
                             dataSet: {

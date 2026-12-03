@@ -1,0 +1,202 @@
+[
+  {
+    "is_active": true,
+    "work_order_no": "",
+    "order_id": "6a74262c7aa28bc0932ec7b4",
+    "order_item_id": "289",
+    "part_name": "ARM",
+    "part_code": "",
+    "quantity": 1,
+    "priority": "Normal",
+    "start_date": "",
+    "due_date": "",
+    "status": "Planlamada",
+    "isPrefilled": true,
+    "requires_fai": false,
+    "hall_id": "6abe400ff3b7e6f83486593a",
+    "hall_name": "Sistem Test Holü",
+    "planned_quantity": 1,
+    "product_name": "ARM",
+    "steps": [
+      {
+        "id": "step_1796301964242_2exq",
+        "type": "operation",
+        "sequence": 1,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      },
+      {
+        "id": "step_1796301978104_hsox",
+        "type": "quality",
+        "sequence": 2,
+        "notes": "",
+        "qc_type": "process",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false
+      },
+      {
+        "id": "step_1796301987403_2pup",
+        "type": "operation",
+        "sequence": 3,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      }
+    ],
+    "route": [
+      {
+        "id": "step_1796301964242_2exq",
+        "type": "operation",
+        "sequence": 1,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      },
+      {
+        "id": "step_1796301978104_hsox",
+        "type": "quality",
+        "sequence": 2,
+        "notes": "",
+        "qc_type": "process",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false
+      },
+      {
+        "id": "step_1796301987403_2pup",
+        "type": "operation",
+        "sequence": 3,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      }
+    ],
+    "attachments": [],
+    "_id": "1a23bf183453c9b0bcc05",
+    "created_at": "2026-12-03T12:46:53.253Z",
+    "updated_at": "2026-12-03T12:46:53.253Z",
+    "id": "1a23bf183453c9b0bcc05"
+  },
+  {
+    "is_active": true,
+    "work_order_no": "",
+    "order_id": "6a74262c7aa28bc0932ec7b4",
+    "order_item_id": "289",
+    "part_name": "ARM",
+    "part_code": "",
+    "quantity": 1,
+    "priority": "Normal",
+    "start_date": "",
+    "due_date": "",
+    "status": "Planlamada",
+    "isPrefilled": true,
+    "requires_fai": false,
+    "hall_id": "6abe400ff3b7e6f83486593a",
+    "hall_name": "Sistem Test Holü",
+    "planned_quantity": 1,
+    "product_name": "ARM",
+    "steps": [
+      {
+        "id": "step_1796302190122_yqhj",
+        "type": "operation",
+        "sequence": 1,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      },
+      {
+        "id": "step_1796302190844_1slk",
+        "type": "quality",
+        "sequence": 2,
+        "notes": "",
+        "qc_type": "final",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false
+      },
+      {
+        "id": "step_1796302191267_slzk",
+        "type": "operation",
+        "sequence": 3,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      }
+    ],
+    "route": [
+      {
+        "id": "step_1796302190122_yqhj",
+        "type": "operation",
+        "sequence": 1,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      },
+      {
+        "id": "step_1796302190844_1slk",
+        "type": "quality",
+        "sequence": 2,
+        "notes": "",
+        "qc_type": "final",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false
+      },
+      {
+        "id": "step_1796302191267_slzk",
+        "type": "operation",
+        "sequence": 3,
+        "notes": "",
+        "step_quantity": "1",
+        "gauge_required": false,
+        "gauges": [],
+        "tools_sent_to_contractor": false,
+        "operation_id": "696f5d896b54de97e4f60d6e",
+        "duration_minutes": "15",
+        "operation_type_id": "696f5d896b54de97e4f60d6e"
+      }
+    ],
+    "attachments": [],
+    "_id": "1a23bf4db25a74de79b17",
+    "created_at": "2026-12-03T12:50:32.357Z",
+    "updated_at": "2026-12-03T12:50:32.357Z",
+    "id": "1a23bf4db25a74de79b17"
+  }
+]

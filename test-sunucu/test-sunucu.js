@@ -151,6 +151,106 @@ function fitFields(event, out) {
   return out;
 }
 
+// ---------------- iş emri: gerçek sunucunun kayıtta yaptıkları (test taklidi) ----------------
+// Numara (WO-YYYY-N, alt: WO-YYYY-N-k), tip (MAIN/SUB), is_deleted, product_code ve sipariş kalemindeki planlanan adet.
+function ilerlemeEkle(arr) {
+  const kartlar = new Map();
+  for (const c of col('board_card')) {
+    if (!c || c.is_fire || c.kalite_karti || c.status === 'kapali') continue;
+    if (!kartlar.has(c.work_order_id)) kartlar.set(c.work_order_id, []);
+    kartlar.get(c.work_order_id).push(c);
+  }
+  const cocuk = new Map();
+  for (const w of arr) {
+    if (!w.parent_work_order_id) continue;
+    if (!cocuk.has(w.parent_work_order_id)) cocuk.set(w.parent_work_order_id, []);
+    cocuk.get(w.parent_work_order_id).push(w);
+  }
+  const kendi = new Map(), uretilen = new Map();
+  for (const w of arr) {
+    const adimlar = (w.steps || []).map((s) => +s.sequence || 0).sort((a, b) => a - b);
+    const n = adimlar.length, son = n ? adimlar[n - 1] : 0;
+    const hedef = +(w.target_quantity || w.planned_quantity || w.quantity) || 0;
+    let is = 0, ur = 0;
+    for (const c of kartlar.get(w._id) || []) {
+      const q = +c.quantity || 0, i = adimlar.indexOf(+c.step_sequence) + 1;
+      if (!n || i < 1) continue;
+      const pay = c.status === 'hazir' ? i : c.status === 'devam_ediyor' ? i - 0.5 : i - 1;
+      is += q * (pay / n);
+      if (c.status === 'hazir' && +c.step_sequence === son) ur += q;
+    }
+    uretilen.set(w._id, ur);
+    let o = hedef > 0 ? is / hedef : 0;
+    if (w.status === 'Tamamlandı' || (hedef > 0 && Math.max(+w.completed_quantity || 0, ur) >= hedef)) o = 1;
+    kendi.set(w._id, Math.max(0, Math.min(1, o)));
+  }
+  const genel = new Map();
+  const hesap = (w, yol) => {
+    if (genel.has(w._id)) return genel.get(w._id);
+    if (yol.has(w._id)) return kendi.get(w._id) || 0;   // döngü koruması
+    yol.add(w._id);
+    const alt = cocuk.get(w._id) || [];
+    const g = (kendi.get(w._id) + alt.reduce((t, c) => t + hesap(c, yol), 0)) / (1 + alt.length);
+    yol.delete(w._id);
+    genel.set(w._id, g);
+    return g;
+  };
+  return arr.map((w) => ({ ...w, pf_uretilen: uretilen.get(w._id), pf_ilerleme: kendi.get(w._id), pf_genel: hesap(w, new Set()) }));
+}
+
+// Akış Tahtası: yeni iş emrinin HEDEF adedi kadar ilk kart, ilk adımda "üretime hazır" (bekliyor) — kullanıcı isteği 2026-12-03.
+function hedefKarti(w) {
+  const q = +(w.planned_quantity ?? w.quantity ?? 0) || 0;
+  const ilk = (w.steps || []).slice().sort((a, b) => (+a.sequence || 0) - (+b.sequence || 0))[0];
+  if (!q || !ilk) return;
+  const kartlar = col('board_card');
+  if (kartlar.some((c) => c.work_order_id === w._id)) return;
+  const _id = newId();
+  kartlar.push({
+    _id, id: _id, work_order_id: w._id, work_order_no: w.work_order_no, step_sequence: +ilk.sequence || 1, quantity: q,
+    status: 'bekliyor', category: 'uretim', order: Date.now(), machine_id: null, machine_code: null, operator_id: null, operator_name: null,
+    notes: '', created_at: now(), updated_at: now(), created_by: null, created_by_name: 'Sistem', created_source: 'sistem_hedef',
+    source_card_id: null, source_step_sequence: null, diverged: false, divergence_type: null, divergence_explanation: null,
+    is_fire: false, is_link: false, parti_ids: [],
+  });
+}
+
+function isEmriSunucuIsleri(wo, liste) {
+  const yil = new Date().getFullYear();
+  const enBuyuk = liste.reduce((m, w) => {
+    const r = /^WO-(\d{4})-(\d+)$/.exec(w.work_order_no || '');
+    return r && +r[1] === yil ? Math.max(m, +r[2]) : m;
+  }, 0);
+  const ekle = (w, no, tip, ust) => {
+    Object.assign(w, {
+      work_order_no: no, wo_type: tip, is_deleted: false, deleted_at: null,
+      product_code: w.product_code || w.part_code || '', line_number: w.line_number ?? (w.order_item_id != null ? +w.order_item_id : null),
+      completed_quantity: 0, scrap_quantity: 0, current_step_sequence: 1,
+      parent_work_order_id: ust ? ust._id : null, parent_work_order_no: ust ? ust.work_order_no : null,
+    });
+    w.id = w._id;
+    liste.push(w);
+    // sipariş kalemi: planlanan adet
+    const sip = (db.order || []).find((o) => o._id === w.order_id);
+    const kalem = sip && (sip.items || []).find((k) => String(k.line_number) === String(w.order_item_id));
+    if (kalem) {
+      const q = +(w.planned_quantity ?? w.quantity ?? 0) || 0;
+      kalem.planned_quantity = (+kalem.planned_quantity || 0) + q;
+      kalem.work_order_quantity = (+kalem.work_order_quantity || 0) + q;
+    }
+    hedefKarti(w);
+  };
+  const anaNo = `WO-${yil}-${enBuyuk + 1}`;
+  const altlar = Array.isArray(wo.sub_work_orders) ? wo.sub_work_orders : [];
+  delete wo.sub_work_orders;
+  ekle(wo, wo.work_order_no || anaNo, wo.parent_work_order_id ? 'SUB' : 'MAIN', null);
+  altlar.forEach((a, i) => {
+    const alt = { is_active: true, order_id: wo.order_id, ...a, _id: newId(), created_at: now(), updated_at: now() };
+    if (!alt.order_id) alt.order_id = wo.order_id;
+    ekle(alt, `${wo.work_order_no}-${i + 1}`, 'SUB', wo);
+  });
+}
+
 // ---------------- genel olay işleyici ----------------
 function handle(event, payload, socket) {
   const [res, action] = splitEvent(event);
@@ -159,11 +259,17 @@ function handle(event, payload, socket) {
   const find = () => items.find((x) => x._id === id || x.id === id);
 
   if (/^(get_all|list|get_list|search|get_by_|get_pending|get_all_with_stats|list_)/.test(action) || action.endsWith('_list')) {
-    let arr = items;
+    let arr = items.filter((x) => !(x && x.is_deleted === true)); // gerçek sunucu gibi: silinmiş kayıtlar listelenmez
+    // İş emri listesi: ilerleme alanları (kayda yazılmaz, yalnızca yanıtta) — kullanıcı isteği 2026-12-03:
+    //  pf_uretilen : Akış Tahtası ile aynı "üretilen" (son adımda hazır kartlar)
+    //  pf_ilerleme : iş emrinin KENDİ ilerlemesi, bütün partiler dahil — kart, rotadaki adımına göre katkı yapar:
+    //                hazır = adım bitti, devam ediyor = yarım adım, bekliyor = adımın başı. Tamamlandı / completed_quantity ≥ hedef = 1.
+    //  pf_genel    : kendi + altındaki bütün alt iş emirleri (özyinelemeli), her iş emri eşit ağırlık.
+    if (res === 'workorder') arr = ilerlemeEkle(arr);
     const q = payload && (payload.query || payload.search || payload.q);
     if (q && typeof q === 'string') {
       const s = q.toLowerCase();
-      arr = items.filter((x) => JSON.stringify(x).toLowerCase().includes(s));
+      arr = arr.filter((x) => JSON.stringify(x).toLowerCase().includes(s));
     }
     return listPayload(res, arr);
   }
@@ -171,6 +277,7 @@ function handle(event, payload, socket) {
   if (/^(create|add)$/.test(action) || action.endsWith('_create') || action.endsWith('_add')) {
     const item = { is_active: true, ...pickBody(res, payload), _id: newId(), created_at: now(), updated_at: now() };
     item.id = item._id;
+    if (res === 'workorder') { isEmriSunucuIsleri(item, items); save(); socket.broadcast.except('uzak').emit('workorder:created', item); return onePayload(res, item); }
     items.push(item); save();
     socket.broadcast.except('uzak').emit(`${res}:created`, item); // uzak (dar mod) bağlantıya gitmez
     return onePayload(res, item);

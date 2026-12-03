@@ -1,6 +1,6 @@
 # PlanFlow-Test — proje notları (Claude için)
 
-Son güncelleme: 2026-11-27. Bu dosya projenin **en son halini** anlatır; başka bilgisayarda kaldığın yerden devam etmek için önce bunu oku.
+Son güncelleme: 2026-12-03 (en alttaki "2026-12-03 değişiklikleri" bölümüne bak). Bu dosya projenin **en son halini** anlatır; başka bilgisayarda kaldığın yerden devam etmek için önce bunu oku.
 
 ## KESİN KURALLAR
 
@@ -329,3 +329,27 @@ Ekler 2026-11-27 tarihli, `yedek-20261127-HHMM` biçiminde. Yeni bilgisayarda (2
 - Önemli kararlarda önce sor. Değişikliği hazırla → haber ver → "at" deyince devreye al.
 - Kullanıcı arada "Veri Çek" çalıştırıyor olabilir. Sunucuyu yeniden başlatmadan önce `GET /test/veri-cek/durum` ile kontrol et.
 - Birkaç dakika yeni ilerleme satırı gelmemesi takıldığı anlamına gelmez; gerçek sunucu bazı iş emirlerinde yavaş.
+
+
+## 2026-12-03 değişiklikleri
+
+Ayrıntılı günlük: `xsnox0/coskun-abi-mbom` deposundaki `planflow-test-yama/OKU-BENI.md` (ve o deponun `CLAUDE.md`'si).
+Test verisini değiştiren betikler de orada: `scripts/pf_*.js up|down test-sunucu/test-veri.json`.
+
+- **Yeni yama `yamalar/siparis-bagli-agac.js`** (uygulama: `node yamalar/siparis-bagli-agac.js planflow-web/_expo/static/js/web/AppEntry-….js`):
+  - Sipariş Detayı'nda "Sipariş Kalemleri" ürün ağacı: # kolonu 1 / 1.1 / 1.1.1, aç/kapat oku (› / ⌄), Reddit tarzı çizgiler,
+    alt kalemlerde "Alt İş Emri Ekle", parça no altında "SAS: n". Ağaç eşleşmezse eski düz liste.
+  - `kalemAnaIsEmirleri`: kalemin ana iş emri yoksa alt iş emirleri gösterilir.
+  - Akış Tahtası: alt iş emri olan her iş emrinin üretim kartlarında "⧉ N alt kalem k/N" butonu + ilerleme çubuğu;
+    tıklayınca alt kalem listesi (arama, % çubukları, karta tıklayınca o iş emrinin akış tahtası).
+- **`planflow-web/bom-agac.js`** (yeni): EBOM'dan üretilen sipariş kalemi ağacı. `index.html` bunu AppEntry'den önce yükler.
+  Önbellek: `bom-agac.js?v=20261203-17`, AppEntry `?v=20261203-agac27`.
+- **`test-sunucu/test-sunucu.js`**: iş emri kaydı gerçek sunucu gibi (WO-YYYY-N / -k numara, MAIN/SUB tip, is_deleted, kalemde planlanan adet artışı);
+  silinmiş kayıtlar listelenmez; yeni iş emrine hedef adedi kadar ilk kart (`hedefKarti`); iş emri listesine `pf_uretilen`, `pf_ilerleme`,
+  `pf_genel` (alt iş emirleri dahil özyinelemeli ilerleme) eklenir. Gerçek sunucu bu alanları göndermez.
+- **`test-sunucu/test-veri.json`** (yalnız yerel test kopyası): 19746202630 siparişine GE070101 (469 parça) + GE070102 (81 parça) kalemleri,
+  eski 26Y00244KE / 26Y00235KE `is_deleted` + `merged_into`; 519 yeni iş emri (WO-2026-10344 / 10345 ve altları), ARM altına 21 alt iş emri,
+  ÖRNEK rotalar, 363 rastgele örnek kart, ara montajlarda Mekanik Montaj → Son Kontrol → Mekanik Montaj.
+  Geri alma dosyaları (`test-veri.json.*-geri.json`) .gitignore yüzünden depoda yok; iş bilgisayarında duruyor.
+  UYARI: "Veri Çek" yapılırsa bu değişiklikler kaybolur.
+- `test-sunucu/workorder-silinen-ARM-20261203-1554.json`: kullanıcı onayıyla silinen iki deneme ARM iş emrinin kopyası.
