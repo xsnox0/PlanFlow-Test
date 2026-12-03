@@ -126,11 +126,11 @@ const BIRLESEN = `
                 st.textContent = '.pf-kart-sarici [data-class~="card"]{padding-bottom:50px!important}';
                 document.head.appendChild(st)
             }
-            if (!pfWoList.length && !window.__pfWoIstendi) {
-                window.__pfWoIstendi = !0;
+            if (Date.now() - (window.__pfWoSon || 0) > 4000) {
+                window.__pfWoSon = Date.now();
                 try { pfDispatch((0, _r(1624).getAllWorkOrdersRequest)()) } catch (e) {}
             }
-        }, [pfWoList.length])
+        }, [xe])
           , pfBir = (0,
         t.useMemo)( () => pfWoList.filter(w => w && !w.is_deleted && xe && String(w.parent_work_order_id || '') === xe).sort( (a, b) => String(a.work_order_no || '').localeCompare(String(b.work_order_no || ''), 'tr', { numeric: !0 })), [pfWoList, xe])
           , pfDurumRenk = { 'Tamamland\\u0131': '#10B981', '\\xdcretimde': '#8B5CF6', 'Planlamada': '#94A3B8' }
@@ -190,6 +190,13 @@ const BIRLESEN = `
             const k = e => { 'Escape' === e.key && pfSetAcik(!1) };
             window.addEventListener('keydown', k);
             return () => window.removeEventListener('keydown', k)
+        }, [pfAcik])
+          , pfTazele = (0,
+        t.useEffect)( () => {
+            if (pfAcik && Date.now() - (window.__pfWoSon || 0) > 1500) {
+                window.__pfWoSon = Date.now();
+                try { pfDispatch((0, _r(1624).getAllWorkOrdersRequest)()) } catch (e) {}
+            }
         }, [pfAcik])
           , pfBitti = pfBir.filter(w => pfOran(w) >= 1).length
           , pfToplam = pfBir.reduce( (a, w) => a + (Number(w.planned_quantity ?? w.quantity ?? 0) || 0), 0)
@@ -320,7 +327,7 @@ const BIRLESEN = `
                 }), pfBir.length + ' alt kalem', (0,
                 T.jsx)("span", {
                     style: { marginLeft: 'auto', paddingLeft: 6, fontWeight: 500, color: '#7C3AED' },
-                    children: pfBitti + '/' + pfBir.length
+                    children: '%' + Math.round(pfYuzde * 100)
                 })]
             }), (0,
             T.jsx)("span", {
