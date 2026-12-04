@@ -34,5 +34,4 @@ araclar/
 
 # --- Ekran görüntüleri: 2026-12-01'den beri gizli depoya GİDER (kişi/hol adları içerir) ---
 
-# Tek sayfa (sunucusuz) surum: uretilen klasor, gercek veri kopyasi icerir (node tek-sayfa-kaynak/yap.js)
-/tek-sayfa/
+# Tek sayfa (sunucusuz) surum: tek-sayfa/ GIDER (kullanici istegi 2026-12-04, Node olmayan bilgisayarda cift tikla acilsin). Gercek veri icerir: depo private kalmali.
