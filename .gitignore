@@ -33,3 +33,6 @@ test-sunucu/uzak-sifre.txt
 araclar/
 
 # --- Ekran görüntüleri: 2026-12-01'den beri gizli depoya GİDER (kişi/hol adları içerir) ---
+
+# Tek sayfa (sunucusuz) surum: uretilen klasor, gercek veri kopyasi icerir (node tek-sayfa-kaynak/yap.js)
+/tek-sayfa/
