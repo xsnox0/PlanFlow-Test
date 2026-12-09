@@ -24,7 +24,8 @@ window.__pfAgacMetin = {"sas": "SAS", "ac": "Bağlı siparişleri aç", "kapat":
     var st = document.createElement("style"); st.id = "pf-agac-stil"; st.textContent = css;
     (document.head || document.documentElement).appendChild(st);
 })();
-// Sipariş kalemlerini ürün ağacına bağlar. Eşleşme koşulu: kalem sayısı = EBOM satır sayısı
+// Sipariş kalemlerini ürün ağacına bağlar. Sıra: parent_line_number → nottaki Öğe No → EBOM eşleşmesi.
+// EBOM eşleşme koşulu: kalem sayısı = EBOM satır sayısı
 // ve parça no'ların en az %95'i aynı sırada aynı. Aksi halde null döner (ekran düz liste kalır).
 window.__pfAgacKur = function (siparis) {
     var kalemler = (siparis && siparis.items) || [];
@@ -41,7 +42,31 @@ window.__pfAgacKur = function (siparis) {
         kalemler.forEach(function (x, i) { var s = 0, p = eb[i]; while (p >= 0 && s < 50) { s++; p = eb[p]; } sv.push(s); });
         return { urun: null, seviye: sv, ebeveyn: eb, cocuklar: co, kokler: ko, esit: kalemler.length };
     }
-    // 2) Yoksa EBOM ham verisiyle sıra eşleştirmesi (eski düzen)
+    // 2) Kalem notundaki "Öğe No: 1.2.1" satırından ağaç (v5.5 console kodu bu satırı yazar).
+    //    Her ürün/dosya için çalışır. Kalemlerin en az %80'inde Öğe No olmalı ve en az biri alt kalem (noktalı) olmalı.
+    var ogeOku = function (x) {
+        var m = /(?:^|\n)\s*[ÖO][ğg]e\s*No\s*[:.]\s*(\d+(?:\.\d+)*)\.?\s*(?:\n|$)/i.exec(String((x && x.notes) || ""));
+        return m ? m[1] : null;
+    };
+    var ogeler = kalemler.map(ogeOku);
+    var ogeSay = ogeler.filter(function (o) { return o != null; }).length;
+    if (ogeSay >= kalemler.length * 0.8 && ogeler.some(function (o) { return o && o.indexOf(".") >= 0; })) {
+        var sv2 = [], eb2 = [], co2 = [], ko2 = [], son2 = {};
+        kalemler.forEach(function (x, i) {
+            var oge = ogeler[i]; co2.push([]);
+            var e = -1;
+            if (oge) {
+                // En yakın mevcut üst öğe (1.2.1 → 1.2 yoksa 1)
+                var p = oge.split(".");
+                for (var n = p.length - 1; n > 0 && e < 0; n--) { var u = p.slice(0, n).join("."); if (son2[u] != null) e = son2[u]; }
+            }
+            eb2.push(e); if (e < 0) ko2.push(i); else co2[e].push(i);
+            sv2.push(e < 0 ? 0 : sv2[e] + 1);
+            if (oge) son2[oge] = i;
+        });
+        return { urun: null, seviye: sv2, ebeveyn: eb2, cocuklar: co2, kokler: ko2, esit: ogeSay };
+    }
+    // 3) Yoksa EBOM ham verisiyle sıra eşleştirmesi (eski düzen)
     var pn = function (x) { return String(x == null || x === "" ? "-" : x).trim().toUpperCase(); };
     for (var u = 0; u < window.__pfBomAgac.length; u++) {
         var veri = window.__pfBomAgac[u], s = veri.satirlar;

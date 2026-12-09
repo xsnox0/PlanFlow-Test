@@ -357,3 +357,10 @@ Test verisini değiştiren betikler de orada: `scripts/pf_*.js up|down test-sunu
   Butonda artık "k/N" yerine genel yüzde; iş emri listesi her Akış Tahtası açılışında tazelenir.
 - **Günlük rapor (Word, ekran görüntüleriyle):** `belgeler/PLANFLOW_GUNCELLEME_20261203.docx`.
 - İş bilgisayarındaki yerel klasör 2026-12-03 17:30'da bu deponun git kopyası yapıldı (önceden zip'ti): `git pull` / `git push` doğrudan çalışır.
+
+## 2026-12-09: Her dosyada ağaç (Öğe No notundan)
+- `planflow-web/bom-agac.js` ve `tek-sayfa/bom-agac.js` içindeki `__pfAgacKur` artık şu sırayla dener: `parent_line_number` → kalem notundaki `Öğe No: 1.2.1` satırı → EBOM eşleşmesi (GE070101/GE070102).
+- Not yolu: kalemlerin en az %80'inde Öğe No olmalı ve en az biri noktalı (alt kalem) olmalı; üst öğe yoksa en yakın mevcut üst öğeye bağlanır (1.2.1 → 1.2 yoksa 1). Koşul tutmazsa düz liste.
+- Console kodu v5.6 (`ENG-HAVACILIK-ERP/eng-havacilik/console-snippets/COSKUN_ABİ_BAGLAYICI_v5.6*`) Öğe No satırını her zaman nota yazar; bu yüzden v5.6 ile girilen her sipariş burada ağaç görünür.
+- Denendi (Node, gerçek test verisiyle): 26Y00244KE (469 kalem) ve 26Y00235KE (81 kalem) için nottan kurulan ağaç EBOM eşleşmesiyle birebir aynı; hiç görülmemiş bir ürün doğru seviyelendi; Öğe No'suz sipariş düz kaldı. Tarayıcıda görsel kontrol yapılamadı (bulut ortamında sunucu yavaş açıldı).
+- Paket (`AppEntry`) değişmedi; `bom-agac.js?v=` 20261209-oge yapıldı (Ctrl+F5).
