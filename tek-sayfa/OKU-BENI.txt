@@ -2,7 +2,7 @@ PlanFlow TEST - tek sayfa (sunucusuz) surum
 ==========================================
 Acmak icin: index.html dosyasina cift tiklayin (Chrome veya Edge). Node gerekmez.
 Giris: herhangi bir e-posta ve sifre.
-Degisiklikler tarayicida saklanir (IndexedDB). Sifirlamak icin sol alttaki "Test verisini sifirla".
+Degisiklikler yalnizca acik sayfada tutulur; sayfa yenilenince veri ilk haline doner.
 "Veri Cek" bu surumde yoktur. Gercek sunucuya hicbir baglanti yapilmaz.
 Ilk acilis birkac saniye surer (veri ~60 MB).
 Bu klasor GERCEK SIRKET VERISI icerir: disariya paylasmayin.

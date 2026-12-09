@@ -18,16 +18,7 @@
 
   // ---------------- adres çubuğu: file:// altında yol (#/siparisler) ----------------
   // Arayüz kendi yönlendiricisinde window.location.pathname/search kullanıyor; yap.js bunları __pfYol()/__pfAra() yapar.
-  // Elle yazılan adres hoşgörüyle okunur: fazla '#', eksik '/', boşluk düzeltilir; '#/demo' montaj demosuna gider (2026-12-09)
-  const KISA_YOLLAR = { '/demo': '/akis-tahtasi/demo_montaj_araba', '/montaj-demo': '/akis-tahtasi/demo_montaj_araba' };
-  const yolDuzelt = (y) => {
-    let p = decodeURIComponent(String(y || '')).trim().replace(/^[#\/\s]+/, '/').replace(/\/+$/, '') || '/';
-    if (!p.startsWith('/')) p = '/' + p;
-    return KISA_YOLLAR[p.toLowerCase()] || p;
-  };
-  const hashParca = () => { const h = location.hash.replace(/^#+/, ''); const i = h.indexOf('?'); return i < 0 ? [yolDuzelt(h), ''] : [yolDuzelt(h.slice(0, i)), h.slice(i)]; };
-  // adres çubuğunu da düzgün haline getir (açılışta)
-  try { const [y, q] = hashParca(); if (location.hash && '#' + y + q !== location.hash) history.replaceState(history.state, '', location.href.split('#')[0] + '#' + y + q); } catch (e) {}
+  const hashParca = () => { const h = location.hash.replace(/^#/, ''); const i = h.indexOf('?'); return i < 0 ? [h, ''] : [h.slice(0, i), h.slice(i)]; };
   window.__pfYol = () => hashParca()[0] || '/';
   window.__pfAra = () => hashParca()[1];
   const tabanAdres = () => location.href.split('#')[0];
@@ -38,13 +29,7 @@
   }
   window.__pfGit = (u) => location.assign(yolCevir(u));
   const asilAc = window.open;
-  // Tek sayfa sürümünde veri yalnız bu sekmenin belleğinde: uygulama içi sayfalar (ör. /akis-tahtasi/...) yeni sekmede
-  // açılırsa yeni oluşturulan kayıtlar orada görünmez ("İş emri bulunamadı"). Bu yüzden aynı sekmede açılır (2026-12-09).
-  const uygulamaYolu = (u) => typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') && !u.startsWith('/api/');
-  window.open = function (u, ...r) {
-    if (uygulamaYolu(u)) { window.__pfGit(u); return null; }
-    return asilAc.call(window, yolCevir(u), ...r);
-  };
+  window.open = function (u, ...r) { return asilAc.call(window, yolCevir(u), ...r); };
 
   // ---------------- veri deposu ----------------
   const db = window.__PF_VERI || {};
@@ -55,172 +40,6 @@
   const newId = () => Date.now().toString(16) + Math.random().toString(16).slice(2, 12).padEnd(10, '0');
   const col = (name) => (db[name] ||= []);
   window.__pfDb = db; // hata ayıklama için
-  let veriSurumu = 0; // akış tahtası dışında iş emri vb. değişince artar (akış tahtasının indeksleri yenilenir)
-
-  // ---------------- kalıcılık: değişiklikler tarayıcıda (IndexedDB) saklanır (2026-12-09) ----------------
-  // Önceden veri yalnız bellekteydi: yenileme / yeni sekme oluşturulan siparişleri siliyordu.
-  // Kayıt koleksiyon bazında (2026-12-09 optimizasyon): eskiden her değişiklikte ~60 MB'lık bütün veri tek anahtara
-  // yazılıyordu. Şimdi her olay yalnız değiştirdiği koleksiyonları "kirli" işaretler (kirlet); değişiklikten ~1 sn sonra,
-  // tarayıcı boşta kalınca (requestIdleCallback) yalnız kirli koleksiyonlar yazılır. Büyük ve yalnız eklenen
-  // board_event parçalara bölünür (PARCA kayıt): bir kart hareketinde yalnız son parça yazılır.
-  // Anahtarlar: 'meta' (kimlik, tarih, sekme, koleksiyon listesi), 'k:<ad>' (koleksiyon), 'p:<ad>:<i>' (parça).
-  // pf-veri.js değişirse (yeni veri aktarımı) eski kayıt kullanılmaz. Sıfırlamak için konsolda: __pfSifirla()
-  const IDB_AD = 'planflow-tek-sayfa', IDB_DEPO = 'veri', KAYIT_SURUM = 2;
-  const PARCA = 2000, PARCALI = new Set(['board_event']);
-  const kirli = new Set();
-  let hepsiKirli = false, eskiAnahtarSil = false;
-  const parcaIzi = new Map(); // ad -> [parça imzası] (son yazılan)
-  const kayitliAdlar = new Set(); // IndexedDB'de 'k:' / 'p:' anahtarı olan koleksiyonlar
-  const kirlet = (...adlar) => { for (const a of adlar) if (a) kirli.add(a); };
-  const parcaImzasi = (dizi, i) => { let s = ''; for (let j = i * PARCA, n = Math.min(dizi.length, (i + 1) * PARCA); j < n; j++) s += (dizi[j] && dizi[j]._id) + ','; return s; };
-  const parcaIzleriniAl = (ad) => { const d = db[ad]; if (!Array.isArray(d)) return; const iz = []; for (let i = 0; i * PARCA < d.length; i++) iz.push(parcaImzasi(d, i)); parcaIzi.set(ad, iz); };
-  const veriKimligi = JSON.stringify([(db.__aktarim && db.__aktarim.tarih) || '', (db.workorder || []).length, (db.order || []).length, (db.board_card || []).length]);
-  const idbAc = () => new Promise((ok, hata) => {
-    const r = indexedDB.open(IDB_AD, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(IDB_DEPO);
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => hata(r.error);
-  });
-  const idbIslem = (kip, f) => idbAc().then((v) => new Promise((ok, hata) => {
-    const t = v.transaction(IDB_DEPO, kip);
-    const istek = f(t.objectStore(IDB_DEPO));
-    t.oncomplete = () => { v.close(); ok(istek && istek.result); };
-    t.onerror = t.onabort = () => { v.close(); hata(t.error); };
-  }));
-  let kayitZamanlayici = null;
-  // Birden çok sekme: her sekmenin belleği ayrı. Başka sekme daha yeni kayıt yaptıysa bu sekme ona dönünce yenilenir,
-  // böylece eski veriyle çalışıp ötekinin değişikliğinin üstüne yazmaz.
-  const SEKME = newId();
-  let benimTarih = '';
-  const metaOku = () => idbIslem('readonly', (d) => d.get('meta')).catch(() => null);
-  // Yalnız hafif koleksiyonlar (giriş/etkinlik kaydı) yazıldıysa öteki sekmeler yenilenmez. Eskiden her sayfa açılışı
-  // 'activity' yazdığı için iki sekme açıkken sekme değiştirdikçe birbirini sürekli yeniliyordu.
-  const HAFIF = new Set(['activity']);
-  const veriTarihi = (m) => String((m && (m.veriTarih || m.tarih)) || '');
-  const baskasiYeni = (m) => !!(m && m.sekme !== SEKME && m.kimlik === veriKimligi && veriTarihi(m) > benimTarih);
-  // Döngü freni: 15 sn içinde 2'den fazla otomatik yenileme olursa artık yenilenmez (sayfa sürekli yenilenmesin).
-  const baskaSekmeIcinYenile = () => {
-    let g = []; try { g = JSON.parse(sessionStorage.getItem('pf-oto-yenile') || '[]').filter((t) => Date.now() - t < 15000); } catch (e) {}
-    if (g.length >= 2) { console.warn('[PlanFlow tek sayfa] otomatik yenileme döngüsü durduruldu; bu sekme kendi verisiyle devam ediyor.'); benimTarih = '\uffff'; return false; }
-    g.push(Date.now()); try { sessionStorage.setItem('pf-oto-yenile', JSON.stringify(g)); } catch (e) {}
-    console.warn('[PlanFlow tek sayfa] başka sekmede daha yeni veri var; sayfa yenileniyor.'); location.reload(); return true;
-  };
-  async function kaydetSimdi() {
-    clearTimeout(kayitZamanlayici); kayitZamanlayici = null;
-    if (window.__pfSifirlaniyor) return;
-    if (!kirli.size && !hepsiKirli) return;
-    const oncekiMeta = await metaOku();
-    if (baskasiYeni(oncekiMeta) && baskaSekmeIcinYenile()) return;
-    const t0 = performance.now();
-    const tumu = hepsiKirli;
-    const adlar = tumu ? Object.keys(db) : [...kirli].filter((a) => a in db);
-    kirli.clear(); hepsiKirli = false;
-    const tarih = now();
-    const onemli = tumu || adlar.some((a) => !HAFIF.has(a));
-    const veriTarih = onemli ? tarih : (veriTarihi(oncekiMeta) || benimTarih || tarih);
-    let anahtar = 0;
-    const yeniIzler = new Map();
-    const sil = tumu ? [...kayitliAdlar].filter((a) => !(a in db)) : [];
-    return idbIslem('readwrite', (d) => {
-      if (eskiAnahtarSil) d.delete('db'); // KAYIT_SURUM 1: bütün veri tek anahtarda
-      for (const ad of sil) { d.delete('k:' + ad); for (let i = 0; i < (parcaIzi.get(ad) || []).length; i++) d.delete('p:' + ad + ':' + i); }
-      for (const ad of adlar) {
-        const v = db[ad];
-        if (PARCALI.has(ad) && Array.isArray(v)) {
-          const eski = parcaIzi.get(ad) || [], iz = [];
-          for (let i = 0; i * PARCA < v.length; i++) {
-            iz.push(parcaImzasi(v, i));
-            if (eski[i] !== iz[i]) { d.put(v.slice(i * PARCA, (i + 1) * PARCA), 'p:' + ad + ':' + i); anahtar++; }
-          }
-          for (let i = iz.length; i < eski.length; i++) d.delete('p:' + ad + ':' + i);
-          yeniIzler.set(ad, iz);
-        } else { d.put(v, 'k:' + ad); anahtar++; }
-      }
-      const koleksiyonlar = {};
-      for (const ad of Object.keys(db)) koleksiyonlar[ad] = PARCALI.has(ad) && Array.isArray(db[ad]) ? { parca: Math.ceil(db[ad].length / PARCA) } : {};
-      return d.put({ kimlik: veriKimligi, tarih, veriTarih, sekme: SEKME, surum: KAYIT_SURUM, koleksiyonlar }, 'meta');
-    })
-      .then(() => {
-        if (onemli) benimTarih = tarih; eskiAnahtarSil = false;
-        for (const [ad, iz] of yeniIzler) parcaIzi.set(ad, iz);
-        for (const ad of adlar) kayitliAdlar.add(ad);
-        for (const ad of sil) { kayitliAdlar.delete(ad); parcaIzi.delete(ad); }
-        console.log(`[PF ölçüm] kayıt: ${(performance.now() - t0).toFixed(1)} ms · ${adlar.length} koleksiyon (${adlar.length > 8 ? adlar.length + ' adet' : adlar.join(', ')}) · ${anahtar} anahtar yazıldı`);
-      })
-      .catch((e) => {
-        if (tumu) hepsiKirli = true; else kirlet(...adlar); // yazılamayanlar bir dahaki kayıtta yeniden denenir
-        console.warn('[PlanFlow tek sayfa] değişiklikler kaydedilemedi', e);
-      });
-  }
-  async function sekmeyeDonuldu() {
-    if (document.visibilityState !== 'visible' || !window.indexedDB) return;
-    if (baskasiYeni(await metaOku())) baskaSekmeIcinYenile();
-  }
-  document.addEventListener('visibilitychange', sekmeyeDonuldu);
-  window.addEventListener('focus', sekmeyeDonuldu);
-  // değişiklikten ~1 sn sonra, tarayıcı boşta kalınca (en geç 3 sn içinde) kaydet; araya giren değişiklikler birleşir
-  const bostaCalistir = (f) => (window.requestIdleCallback ? window.requestIdleCallback(() => f(), { timeout: 3000 }) : setTimeout(f, 0));
-  function kaydetPlanla(...adlar) {
-    kirlet(...adlar);
-    if (!window.indexedDB || window.__pfSifirlaniyor) return;
-    if (!kirli.size && !hepsiKirli) return;
-    clearTimeout(kayitZamanlayici);
-    kayitZamanlayici = setTimeout(() => bostaCalistir(kaydetSimdi), 1000);
-  }
-  window.addEventListener('pagehide', () => { if (kirli.size || hepsiKirli) kaydetSimdi(); });
-  window.__pfSifirla = () => { clearTimeout(kayitZamanlayici); kayitZamanlayici = null; window.__pfSifirlaniyor = true; return idbIslem('readwrite', (d) => d.clear()).catch(() => {}).then(() => location.reload()); };
-  let acilisMeta = null;
-  const geriYukle = !window.indexedDB ? Promise.resolve() : idbIslem('readonly', (d) => d.get('meta')).then(async (m) => {
-    acilisMeta = m;
-    const t0 = performance.now();
-    if (m && m.surum === KAYIT_SURUM && m.koleksiyonlar) {
-      if (m.kimlik !== veriKimligi) { console.log('[PlanFlow tek sayfa] pf-veri.js değişmiş; eski kayıt kullanılmadı.'); hepsiKirli = true; return; }
-      // tek okuma işleminde bütün anahtarlar
-      let anahtarlar = [], degerler = [];
-      await idbIslem('readonly', (d) => { const a = d.getAllKeys(); const b = d.getAll(); a.onsuccess = () => { anahtarlar = a.result; }; b.onsuccess = () => { degerler = b.result; }; return b; });
-      const k = new Map(), p = new Map();
-      anahtarlar.forEach((a, i) => { const s = String(a); if (s.startsWith('k:')) k.set(s.slice(2), degerler[i]); else if (s.startsWith('p:')) p.set(s.slice(2), degerler[i]); });
-      const yeni = {};
-      for (const [ad, bilgi] of Object.entries(m.koleksiyonlar)) {
-        if (bilgi && bilgi.parca != null) {
-          const dizi = [];
-          for (let i = 0; i < bilgi.parca; i++) { const parca = p.get(ad + ':' + i); if (!parca) throw new Error('eksik parça ' + ad + ':' + i); for (const x of parca) dizi.push(x); }
-          yeni[ad] = dizi;
-        } else if (k.has(ad)) yeni[ad] = k.get(ad);
-        else throw new Error('eksik koleksiyon ' + ad);
-      }
-      for (const ad of Object.keys(db)) delete db[ad];
-      Object.assign(db, yeni);
-      for (const ad of Object.keys(yeni)) { kayitliAdlar.add(ad); if (PARCALI.has(ad)) parcaIzleriniAl(ad); }
-      benimTarih = veriTarihi(m);
-      console.log(`[PlanFlow tek sayfa] kayıtlı değişiklikler yüklendi (${m.tarih}) · ${(performance.now() - t0).toFixed(0)} ms`);
-      return;
-    }
-    // KAYIT_SURUM 1 (bütün veri 'db' anahtarında) ya da hiç kayıt yok
-    const eski = await idbIslem('readonly', (d) => d.get('db'));
-    hepsiKirli = true; // ilk kayıtta bütün koleksiyonlar yazılır
-    if (!eski || !eski.db) return;
-    eskiAnahtarSil = true;
-    if (eski.kimlik !== veriKimligi) { console.log('[PlanFlow tek sayfa] pf-veri.js değişmiş; eski kayıt kullanılmadı.'); return; }
-    for (const ad of Object.keys(db)) delete db[ad];
-    Object.assign(db, eski.db);
-    benimTarih = String(eski.tarih || '');
-    console.log('[PlanFlow tek sayfa] eski biçimdeki kayıt yüklendi (' + eski.tarih + '); koleksiyon bazına çevrilecek.');
-  }).catch((e) => {
-    // Kayıt bozuk/eksikse bu sekme baştan veriyle açılır ve ilk kayıtta hepsini yeniden yazar. benimTarih okunamayan
-    // kaydın tarihine çekilir; yoksa 'başka sekme daha yeni' sanılıp sayfa açılır açılmaz sonsuz yenilenirdi.
-    hepsiKirli = true; benimTarih = veriTarihi(acilisMeta); console.warn('[PlanFlow tek sayfa] kayıt okunamadı; bütün veri yeniden yazılacak', e);
-  });
-  // Uygulama (AppEntry) kayıt yüklendikten sonra başlar: index.html'de type="text/pf-bekle" ile bekletiliyor
-  const sayfaHazir = new Promise((ok) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ok, { once: true }) : ok()));
-  Promise.all([geriYukle, sayfaHazir]).then(() => {
-    try { if (demoKur(false)) kaydetPlanla('workorder', 'board_card', 'board_event', 'order'); } catch (e) { console.error('[PlanFlow tek sayfa] montaj demosu kurulamadı', e); }
-    for (const eski of document.querySelectorAll('script[type="text/pf-bekle"]')) {
-      const y = document.createElement('script');
-      y.src = eski.getAttribute('src');
-      document.head.appendChild(y);
-    }
-  });
 
   const ADMIN_ROLE = { _id: 'role_admin', id: 'role_admin', name: 'admin', permissions: [{ module: '*', actions: ['*'] }] };
   function ensureSeed() {
@@ -392,8 +211,6 @@
       const r = /^WO-(\d{4})-(\d+)$/.exec(w.work_order_no || '');
       return r && +r[1] === yil ? Math.max(m, +r[2]) : m;
     }, 0);
-    // çok dallı ürün: ilk adımı bağlayıcı olan üst iş emrine tam adetli hedef kartı açılmaz; montaj kartları hazır setlerden açılır
-    let hedefKartiYok = false;
     const ekle = (w, no, tip, ust) => {
       Object.assign(w, {
         work_order_no: no, wo_type: tip, is_deleted: false, deleted_at: null,
@@ -410,13 +227,11 @@
         kalem.planned_quantity = (+kalem.planned_quantity || 0) + q;
         kalem.work_order_quantity = (+kalem.work_order_quantity || 0) + q;
       }
-      if (!(tip === 'MAIN' && hedefKartiYok)) hedefKarti(w);
+      hedefKarti(w);
     };
     const anaNo = `WO-${yil}-${enBuyuk + 1}`;
     const altlar = Array.isArray(wo.sub_work_orders) ? wo.sub_work_orders : [];
     delete wo.sub_work_orders;
-    const ilkSira = Math.min(...(wo.steps || []).map((s) => +s.sequence || 0));
-    hedefKartiYok = altlar.some((a) => (a.parent_step_sequence == null ? ilkSira : +a.parent_step_sequence) === ilkSira);
     ekle(wo, wo.work_order_no || anaNo, wo.parent_work_order_id ? 'SUB' : 'MAIN', null);
     altlar.forEach((a, i) => {
       const alt = { is_active: true, order_id: wo.order_id, ...a, _id: newId(), created_at: now(), updated_at: now() };
@@ -497,7 +312,6 @@
     if (yol === '/' ) return [200, { ok: true, server: 'PlanFlow TEK SAYFA' }];
     if (yol === '/health') return [200, { ok: true }];
     if (yol.startsWith('/api/')) {
-      if (method !== 'GET') kaydetPlanla();
       const snap = method === 'GET' && db.__rest && db.__rest[yol];
       if (snap) return [200, snap];
       const shape = REST_SHAPES[yol];
@@ -573,145 +387,10 @@
   io.in = io.to;
   // __AKIS_TAHTASI__ yerine yap.js akis-tahtasi.js'i koyar; burada module.exports'u döner
   const akisTahtasiKur = (function () { const module = { exports: {} }; const exports = module.exports; /*__AKIS_TAHTASI__*/ return module.exports; })();
-  const akisTahtasi = akisTahtasiKur({ db, col, save, now, newId, io, veriSurumu: () => veriSurumu });
-
-  // Uygulama paketinde (AppEntry) karşılığı olmayan istekler için doğrudan kapı (montaj-kart.js kullanır):
-  // __pfSunucuIstegi('board:montaj_demonte', { card_id, adet }) -> cevap. Değişiklikler board:state_patch ile
-  // iş emri odasındaki istemcilere yayılır ve kaydedilir; işlemi yapan, son giriş yapan kullanıcıdır.
-  let sonKullanici = null;
-  const icSoket = { id: 'pf-ic', rooms: new Set(), data: {}, join() {}, leave() {}, emit() {}, to: (o) => io.to(o), in: (o) => io.to(o),
-    broadcast: { emit() {}, to() { return { emit() {} }; }, except() { return { emit() {} }; } } };
-  window.__pfSunucuIstegi = (event, payload) => {
-    let out;
-    try { out = olay({ socket: icSoket, kullanici: sonKullanici }, String(event), payload || {}); } catch (e) { console.error('[PF]', event, e); out = { success: false, error: String(e) }; }
-    return Promise.resolve(out === undefined ? { success: false, error: 'Bilinmeyen istek: ' + event } : out);
-  };
-  window.__pfMontajOnizle = (cardId, adet) => akisTahtasi.montajDemonteOnizle({ card_id: cardId, adet });
-
-  // ---------------- sipariş şablonu (2026-12-09) ----------------
-  // Sipariş detayında "Şablon olarak kaydet": başlık bilgileri, kalemler ve siparişe bağlı iş emirleri (adımları, alt iş
-  // emirleri) order_template koleksiyonuna kopyalanır. Yeni sipariş formunda şablon uygulanınca kalemler doldurulur, iş emirleri
-  // TASLAK olarak arayüzde tutulur (siparis-sablon.js); sipariş kaydedilince order:create isteğindeki pf_is_emirleri ile açılır.
-  // Sipariş no ve iş emri no'ları yeni verilir; adımların ilerleme alanları sıfırlanır.
-  const SABLON_BASLIK = ['contractor_id', 'delivery_location', 'currency', 'priority', 'notes', 'buyer_info', 'customer_subgroup', 'measurement_interval', 'delivery_type', 'shipping_responsibility', 'packaging_requirements', 'payment_conditions', 'special_conditions'];
-  const SABLON_KALEM = ['line_number', 'part_number', 'description', 'quantity', 'unit_price', 'revision', 'quality_conditions', 'notes', 'requires_fai', 'parent_line_number'];
-  const SABLON_WO = ['product_code', 'product_name', 'part_code', 'part_name', 'revision', 'priority', 'requires_fai', 'hall_id', 'hall_name', 'notes', 'components', 'extra_purchases', 'is_purchase_only', 'image_url'];
-  const kopya = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
-  const secAlanlar = (o, alanlar) => { const r = {}; for (const a of alanlar) if (o[a] !== undefined) r[a] = kopya(o[a]); return r; };
-  const woAdetiOf = (w) => +(w.planned_quantity ?? w.quantity ?? 0) || 0;
-  // adım: tanım alanları kalır, ilerleme / atama / tarih alanları sıfırlanır
-  function adimTemizle(s) {
-    const t = kopya(s) || {};
-    for (const a of ['_id', 'started_at', 'completed_at', 'last_start_time', 'qc_result', 'inspection_id', 'inspection_status', 'send_quantity', 'target_date', 'expected_return_date', 'operator_leader_id']) t[a] = null;
-    Object.assign(t, { status: 'pending', actual_duration_min: 0, logs: [], completed_quantity: 0, received_quantity: 0, input_qc_approved: false, gauge_qc_approved: false, operator_id: null, operator_ids: [] });
-    return t;
-  }
-  // ek satın alma: tanım kalır, talep bağı ve durum sıfırlanır (yeni iş emrinde yeniden talep edilir)
-  function ekTemizle(e) {
-    const t = {};
-    for (const a of ['name', 'description', 'item_type', 'quantity', 'unit', 'notes', 'linked_step_sequence', 'purchase_required']) if (e && e[a] !== undefined) t[a] = kopya(e[a]);
-    return Object.assign(t, { id: newId(), purchase_request_id: null, purchase_request_no: null, purchase_stage: 'satin_alma_bekliyor', purchase_stage_label: 'Satın Alma Bekliyor', purchase_status: 'pending', purchase_status_label: 'Bekliyor' });
-  }
-  // tarih → gün (UTC gece yarısı); gg/aa/yyyy veya ISO
-  const gunOf = (v) => {
-    if (!v) return null;
-    const m = /^(\d{1,2})[./](\d{1,2})[./](\d{4})/.exec(String(v));
-    const t = m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : (() => { const d = new Date(v); return isNaN(d) ? NaN : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); })();
-    return isNaN(t) ? null : Math.round(t / 864e5);
-  };
-  function siparisSablonuKaydet(orderId, ad) {
-    const sip = col('order').find((o) => o._id === orderId || o.id === orderId);
-    if (!sip) return { success: false, error: 'Sipariş bulunamadı' };
-    const ad_ = String(ad || '').trim();
-    if (!ad_) return { success: false, error: 'Şablon adı girin' };
-    const wos = col('workorder').filter((w) => w && !w.is_deleted);
-    const kalemOf = (w) => (sip.items || []).find((k) => String(k.line_number) === String(w.order_item_id));
-    const anaIsler = wos.filter((w) => w.order_id === sip._id && !w.parent_work_order_id);
-    const isEmriSablonu = (w, ust) => ({
-      ...secAlanlar(w, SABLON_WO),
-      kaynak_no: w.work_order_no,
-      adet: woAdetiOf(w),
-      steps: (w.steps || []).map(adimTemizle),
-      extra_purchases: Array.isArray(w.extra_purchases) ? w.extra_purchases.map(ekTemizle) : undefined,
-      parent_step_sequence: ust ? w.parent_step_sequence ?? null : undefined,
-      oran_ust: ust && woAdetiOf(ust) > 0 ? woAdetiOf(w) / woAdetiOf(ust) : undefined,
-    });
-    const is_emirleri = anaIsler.map((w) => {
-      const kalem = kalemOf(w);
-      return {
-        ...isEmriSablonu(w, null),
-        line_number: kalem ? kalem.line_number : null,
-        oran: kalem && +kalem.quantity > 0 ? woAdetiOf(w) / +kalem.quantity : null, // kalem adedi değişirse iş emri adedi bu oranla
-        alt: wos.filter((a) => a.parent_work_order_id === w._id).map((a) => isEmriSablonu(a, w)),
-      };
-    });
-    const sablon = {
-      _id: newId(), ad: ad_, created_at: now(), updated_at: now(),
-      kaynak_order_id: sip._id, kaynak_order_no: sip.external_order_no || sip.order_no || '',
-      contractor_name: (sip.contractor && (sip.contractor.name || sip.contractor.code)) || '',
-      baslik: secAlanlar(sip, SABLON_BASLIK),
-      // teslim tarihi: sipariş tarihine göre gün farkı olarak saklanır, uygulanınca yeni sipariş tarihine eklenir
-      kalemler: (sip.items || []).map((k) => {
-        const r = secAlanlar(k, SABLON_KALEM);
-        const g0 = gunOf(sip.order_date || sip.created_at), g1 = gunOf(k.delivery_date);
-        if (g0 != null && g1 != null) r.teslim_gun = g1 - g0;
-        return r;
-      }),
-      is_emirleri,
-    };
-    sablon.id = sablon._id;
-    col('order_template').push(sablon);
-    kaydetPlanla('order_template');
-    return { success: true, template: kopya(sablon) };
-  }
-  // sipariş kaydedildi: arayüzden gelen (düzenlenmiş) taslak iş emirlerini aç
-  function sablonIsEmirleriniAc(sip, taslaklar) {
-    const acilan = [];
-    const t = now();
-    const adimlar = (steps, adet) => (Array.isArray(steps) ? steps : []).map((s, i) => ({ ...adimTemizle(s), id: 'step_' + newId(), sequence: i + 1, step_quantity: adet }));
-    const ortak = (d, adet, kalem) => ({
-      is_active: true, created_at: t, updated_at: t, order_id: sip._id, order_item_id: kalem ? String(kalem.line_number) : d.line_number != null ? String(d.line_number) : null,
-      ...secAlanlar(d, SABLON_WO), extra_purchases: Array.isArray(d.extra_purchases) ? d.extra_purchases.map(ekTemizle) : [], quantity: adet, planned_quantity: adet, target_quantity: adet, status: 'Planlamada',
-      start_date: '', due_date: (kalem && kalem.delivery_date) || '', attachments: [],
-      contractor_name: (sip.contractor && sip.contractor.name) || undefined,
-    });
-    for (const d of taslaklar) {
-      if (!d || d.dahil === false) continue;
-      const adet = Math.max(0, Math.round(+d.adet || 0));
-      if (!adet) continue;
-      const kalem = (sip.items || []).find((k) => String(k.line_number) === String(d.line_number));
-      const steps = adimlar(d.steps, adet);
-      const ana = { ...ortak(d, adet, kalem), _id: newId(), steps, route: steps,
-        sub_work_orders: (Array.isArray(d.alt) ? d.alt : []).filter((a) => a && a.dahil !== false && +a.adet > 0).map((a) => {
-          const aAdet = Math.round(+a.adet);
-          const as = adimlar(a.steps, aAdet);
-          return { ...ortak(a, aAdet, kalem), steps: as, route: as, parent_step_sequence: a.parent_step_sequence ?? null };
-        }) };
-      ana.id = ana._id;
-      isEmriSunucuIsleri(ana, col('workorder'));
-      acilan.push(ana.work_order_no);
-    }
-    veriSurumu++;
-    kaydetPlanla('workorder', 'board_card', 'order');
-    return acilan;
-  }
-  window.__pfSiparisSablon = {
-    liste: () => kopya(col('order_template').filter((s) => s && !s.is_deleted).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))),
-    kaydet: siparisSablonuKaydet,
-    sil: (id) => { const l = col('order_template'); const i = l.findIndex((s) => s._id === id); if (i >= 0) { l.splice(i, 1); kaydetPlanla('order_template'); } return { success: i >= 0 }; },
-    // siparişe bağlı iş emri sayısı (kaydet modalında önizleme)
-    ozet: (orderId) => {
-      const wos = col('workorder').filter((w) => w && !w.is_deleted && w.order_id === orderId);
-      return { ana: wos.filter((w) => !w.parent_work_order_id).length, alt: wos.filter((w) => w.parent_work_order_id).length, isler: wos.filter((w) => !w.parent_work_order_id).map((w) => ({ no: w.work_order_no, urun: w.product_code || w.product_name || '', adet: woAdetiOf(w), adim: (w.steps || []).length, kalem: w.order_item_id })) };
-    },
-    holler: () => col('hall').filter((h) => h && !h.is_deleted && h.is_active !== false).map((h) => ({ _id: h._id, name: h.name || '' })).sort((a, b) => a.name.localeCompare(b.name, 'tr')),
-    tezgahlar: () => col('machine').filter((m) => m && !m.is_deleted).map((m) => ({ _id: m._id, name: [m.code, m.name].filter(Boolean).join(' · ') })).sort((a, b) => a.name.localeCompare(b.name, 'tr')),
-    operasyonlar: () => col('operation').filter((o) => o && !o.is_deleted).map((o) => ({ _id: o._id, name: o.name || o.code || '' })).sort((a, b) => a.name.localeCompare(b.name, 'tr')),
-  };
+  const akisTahtasi = akisTahtasiKur({ db, col, save, now, newId, io });
 
   function olay(baglanti, event, payload) {
     const socket = baglanti.socket;
-    if (baglanti.kullanici && socket !== icSoket) sonKullanici = baglanti.kullanici;
     let out;
     if (event === 'auth:login') {
       baglanti.kullanici = makeUser(payload?.email || payload?.username || 'admin@test.local');
@@ -741,47 +420,13 @@
     })()) !== undefined) {
       // out hazır
     } else {
-      // sipariş şablonundan gelen taslak iş emirleri: sipariş kaydına yazılmaz, sipariş oluşunca açılır
-      const taslaklar = event === 'order:create' && payload && Array.isArray(payload.pf_is_emirleri) ? payload.pf_is_emirleri : null;
-      if (taslaklar) delete payload.pf_is_emirleri;
-      const sipSayisi = col('order').length;
       try { out = fitFields(event, handle(event, payload, socket)); } catch (e) { console.error('[OLAY]', event, e); out = { success: false, error: String(e) }; }
-      if (taslaklar && taslaklar.length && out && out.success !== false && col('order').length > sipSayisi) {
-        try {
-          const acilan = sablonIsEmirleriniAc(col('order')[col('order').length - 1], taslaklar);
-          console.log('[PlanFlow tek sayfa] şablondan ' + acilan.length + ' iş emri açıldı: ' + acilan.join(', '));
-        } catch (e) { console.error('[ŞABLON]', e); }
-      }
-      // formdan açılan siparişte yalnız contractor_id gelir; liste firma adını gömülü contractor'dan okur
-      if ((event === 'order:create' || event === 'order:update') && out && out.success !== false) {
-        const cariler = col('contractor');
-        for (const o of col('order')) {
-          if (!o || !o.contractor_id || (o.contractor && o.contractor._id === o.contractor_id)) continue;
-          const c = cariler.find((x) => x._id === o.contractor_id);
-          if (c) { o.contractor = kopya(c); kaydetPlanla('order'); }
-        }
-      }
       if (event === 'workorder:get_by_hall' && out && out.success !== false) {
         out.hall_machines = akisTahtasi.hallMachines();
         out.hall_sets = {};
       }
     }
-    // okuma dışındaki her olaydan sonra değişen koleksiyonları kaydet
-    if (/^auth:(login|register)$/.test(event)) kaydetPlanla('user');
-    else if (!/^auth:|:(get|list|search|join|leave|metrics|presence|ping|typing|count|stat|summary)/.test(String(event))) kaydetPlanla(...degisenKoleksiyonlar(event));
     return out;
-  }
-  // Olayın değiştirebileceği koleksiyonlar. Akış tahtası / kalite olayları tahta koleksiyonlarını değiştirir
-  // (board_event parçalı kaydedildiği için ucuz); genel CRUD olayı yalnız kendi koleksiyonunu.
-  const TAHTA_KOLEKSIYONLARI = ['board_card', 'board_event', 'board_quality_approval', 'board_message', 'board_plan_date'];
-  function degisenKoleksiyonlar(event) {
-    const [res, action] = splitEvent(String(event));
-    if (res === 'board') return action === 'quality_check' || action === 'card_move' || action === 'card_delete' ? [...TAHTA_KOLEKSIYONLARI, 'inspection'] : TAHTA_KOLEKSIYONLARI;
-    if (res === 'inspection') return [...TAHTA_KOLEKSIYONLARI, 'inspection', 'workorder']; // hurda / yeniden işleme adedi iş emrine yazılır
-    veriSurumu++; // iş emri vb. değişti: akış tahtasının iş emri indeksi yenilensin
-    if (res === 'workorder') return ['workorder', 'board_card'];
-    if (res === 'dashboard') return ['dashboard_ayar'];
-    return [res];
   }
 
   let sayac = 0;
@@ -863,145 +508,6 @@
   }
   PfWebSocket.CONNECTING = 0; PfWebSocket.OPEN = 1; PfWebSocket.CLOSING = 2; PfWebSocket.CLOSED = 3;
   window.WebSocket = PfWebSocket;
-
-
-  // ---------------- MONTAJ DEMOSU (2026-12-09): açılışta hazır test iş emri ----------------
-  // Gerçek EBOM ürünü GE070101 (Mobile Aircraft Maintenance Hoisting) iş emrinin KOPYASI; gerçek kayıtlara dokunulmaz.
-  //   WO-2026-DEMO      : GE070101 × 5 (rota gerçek iş emrinden: Mekanik Montaj → Kalite)
-  //   WO-2026-DEMO-1…96 : 96 doğrudan alt iş emri (gerçek rota + ürün başına adet), hepsi Mekanik Montaj'a bağlı.
-  //                       Alt montajlar (MAST, CASTER, HAND WINCH …) tek kalem olarak gelir; kendi alt ağaçları kopyalanmaz.
-  //   İlerleme: parçaların çoğu bitmiş; MAST 3/5 → 3 set montaja hazır, darboğaz MAST.
-  // Gerçek iş emri bulunamazsa küçük yedek demo (CASTER WELDING STRUCTURE) kurulur.
-  // Baştan kurmak için konsolda: __pfDemoYenile()
-  const DEMO_NO = 'WO-2026-DEMO', DEMO_WO_ID = 'demo_montaj_araba', DEMO_SIP_ID = 'demo_montaj_siparis', DEMO_SURUM = 5;
-  const DEMO_URUN = 'GE070101', DEMO_ADET = 5;
-  // ürün kodu → bitmiş adet (listede olmayanların tamamı bitmiş sayılır)
-  const DEMO_BITEN = { GE070101000200: 3 /* MAST */, GE070101001000: 16 /* CASTER (ürün başına 4) */, GE070101005800: 4 /* HAND WINCH */, SC11207600: 4 /* WIRE ROPE */ };
-  // yedek: [ürün kodu, ad, ürün başına adet, bitmiş adet, rota]
-  const DEMO_YEDEK = { kod: 'GE070101002600', ad: 'CASTER WELDING STRUCTURE', adet: 20, rota: ['Mekanik Montaj', 'quality', 'Mekanik Montaj'],
-    parcalar: [
-      ['GE070101036200', 'RULET', 1, 12, ['Talaşlı İmalat 3 Eksen 1. Operasyon', 'Talaşlı İmalat 3 Eksen 2. Operasyon', 'Tesviye', 'quality', 'Mekanik Montaj']],
-      ['GE070101037000', 'SIDE PLATE', 2, 30, ['Sac Kesim / Büküm', 'Tesviye', 'quality', 'Mekanik Montaj']],
-      ['GE070101037400', 'MID PLATE', 1, 20, ['Sac Kesim / Büküm', 'Tesviye', 'quality', 'Mekanik Montaj']],
-    ] };
-  function demoKur(zorla) {
-    const wos = col('workorder');
-    const demoMu = (w) => w && (w._id === DEMO_WO_ID || String(w.work_order_no || '').startsWith(DEMO_NO));
-    if (!zorla && wos.some((w) => w._id === DEMO_WO_ID && !w.is_deleted && Number(w.pf_demo_surum || 0) >= DEMO_SURUM)) return false;
-    // eskisini temizle
-    const eskiIdler = new Set(wos.filter(demoMu).map((w) => w._id));
-    db.workorder = wos.filter((w) => !eskiIdler.has(w._id));
-    db.board_card = col('board_card').filter((c) => !eskiIdler.has(c.work_order_id));
-    db.board_event = col('board_event').filter((e) => !eskiIdler.has(e.work_order_id));
-    db.order = col('order').filter((o) => o._id !== DEMO_SIP_ID);
-
-    const op = (ad) => col('operation').find((o) => String(o.name || '').toLocaleLowerCase('tr') === ad.toLocaleLowerCase('tr')) || null;
-    const hol = col('hall').find((h) => h.name === 'Sistem Test Holü') || col('hall')[0] || null;
-    const adimlar = (gercek, yedek, adet) => (gercek ? gercek.steps.map(adimTemizle) : yedek.map((ad) => {
-      const kalite = ad === 'quality';
-      const o = kalite ? null : op(ad);
-      return { type: kalite ? 'quality' : 'operation', name: kalite ? null : o ? o.name : ad, notes: '', gauge_required: false, gauges: [], tools_sent_to_contractor: false,
-        operation_id: o ? o._id : null, operation_type_id: o ? o._id : null, duration_minutes: '30', qc_type: kalite ? 'final' : null };
-    })).map((x, i) => ({ ...x, id: 'step_demo_' + newId(), sequence: i + 1, step_quantity: String(adet) }));
-    const woAdet = (w) => +(w.planned_quantity ?? w.quantity ?? 0) || 0;
-
-    // kaynak: gerçek GE070101 iş emri ve doğrudan alt iş emirleri; yoksa yedek
-    const gA = col('workorder').find((w) => !w.is_deleted && w.product_code === DEMO_URUN && !w.parent_work_order_id && (w.steps || []).length) || null;
-    let tanim;
-    if (gA && woAdet(gA) > 0) {
-      const altlar = col('workorder').filter((w) => !w.is_deleted && w.parent_work_order_id === gA._id && (w.steps || []).length)
-        .sort((a, b) => String(a.work_order_no).localeCompare(String(b.work_order_no), 'tr', { numeric: true }));
-      tanim = { kod: gA.product_code, ad: gA.product_name || gA.product_code, adet: DEMO_ADET, gercek: gA, rota: null,
-        parcalar: altlar.map((w) => {
-          const birim = woAdet(w) / woAdet(gA);
-          const kod = w.product_code && w.product_code !== '-' ? w.product_code : '';
-          const toplam = Math.round(DEMO_ADET * birim);
-          return { kod, ad: w.product_name || kod || 'Parça', birim, toplam, biten: Math.min(toplam, DEMO_BITEN[kod] ?? toplam),
-            bagli: w.parent_step_sequence ?? null, gercek: w, rota: null };
-        }) };
-    } else {
-      const Y = DEMO_YEDEK;
-      tanim = { kod: Y.kod, ad: Y.ad, adet: Y.adet, gercek: null, rota: Y.rota,
-        parcalar: Y.parcalar.map(([kod, ad, birim, biten, rota]) => ({ kod, ad, birim, toplam: Y.adet * birim, biten, bagli: 1, gercek: null, rota })) };
-    }
-    const gercekSip = tanim.gercek ? col('order').find((o) => o._id === tanim.gercek.order_id) : null;
-    const t = now();
-    const yuklenici = (gercekSip && gercekSip.contractor) || col('contractor')[0] || null;
-    col('order').push({
-      _id: DEMO_SIP_ID, id: DEMO_SIP_ID, created_at: t, updated_at: t, deleted_at: null, is_deleted: false,
-      order_no: 'DEMO-MONTAJ', external_order_no: '', reference_no: '', contractor_id: yuklenici ? yuklenici._id : null, contractor: yuklenici,
-      status: 'approved', priority: 'normal', currency: 'TRY', order_date: t, delivery_type: 'standard',
-      notes: 'Parçalı montaj demosu (test kopyası' + (gercekSip ? ': sipariş ' + (gercekSip.external_order_no || gercekSip.order_no || '') : '') + ')',
-      items: [{ line_number: 1, part_number: tanim.kod, description: tanim.ad + ' (montaj demosu)', quantity: tanim.adet, unit_price: 0, delivery_date: null, revision: '',
-        quality_conditions: [], attachments: [], notes: '', item_notes: [], total_amount: 0, delivered_quantity: 0, planned_quantity: 0, work_order_quantity: 0,
-        delivery_status: 'pending', requires_fai: false, parent_line_number: null }],
-      subtotal: 0, total_amount: 0, item_count: 1, delivery_progress: 0, is_fully_delivered: false, pending_items_count: 1, completed_items_count: 0,
-    });
-    const ortak = (gercek, kod, ad, adet) => ({
-      is_active: true, created_at: t, updated_at: t, order_id: DEMO_SIP_ID, order_item_id: '1', product_code: kod, part_code: kod,
-      product_name: ad, part_name: ad, revision: (gercek && gercek.revision) || '', quantity: adet, planned_quantity: adet, priority: 'Normal', status: 'Planlamada',
-      requires_fai: false, hall_id: hol ? hol._id : null, hall_name: hol ? hol.name : null, start_date: '', due_date: '', attachments: [],
-      image_url: (gercek && gercek.image_url) || undefined,
-    });
-    const birimMetni = (b) => (Number.isInteger(b) ? String(b) : String(+b.toFixed(3)));
-    const ana = { ...ortak(tanim.gercek, tanim.kod, tanim.ad, tanim.adet), _id: DEMO_WO_ID, work_order_no: DEMO_NO,
-      steps: adimlar(tanim.gercek, tanim.rota, tanim.adet),
-      notes: 'Parçalı montaj demosu (' + (tanim.gercek ? tanim.gercek.work_order_no + ' kopyası, ' : '') + tanim.parcalar.length + ' alt iş emri). '
-        + 'Parçaların bir kısmı bitti; hepsini beklemeden montaja girilebilir.',
-      pf_demo_surum: DEMO_SURUM,
-      sub_work_orders: tanim.parcalar.map((p) => ({ ...ortak(p.gercek, p.kod, p.ad + ' (ürün başına ' + birimMetni(p.birim) + ')', p.toplam),
-        parent_step_sequence: p.bagli ?? 1, steps: adimlar(p.gercek, p.rota, p.toplam) })) };
-    ana.id = ana._id;
-    ana.route = ana.steps;
-    for (const a of ana.sub_work_orders) a.route = a.steps;
-    isEmriSunucuIsleri(ana, col('workorder'));
-
-    // alt iş emirlerinde parçalı ilerleme: bitmiş adet son adımda "hazır"
-    const kullanici = asTestUser(col('user').find((u) => u._id === 'user_admin') || col('user')[0]);
-    const sahte = { id: 'demo', rooms: new Set(), data: {}, join() {}, leave() {}, emit() {}, to: () => ({ emit() {} }), in: () => ({ emit() {} }),
-      broadcast: { emit() {}, to() { return { emit() {} }; }, except() { return { emit() {} }; } } };
-    const B = (a, p) => akisTahtasi.handle('board:' + a, p, sahte, kullanici);
-    tanim.parcalar.forEach((p, i) => {
-      if (!(p.biten > 0)) return;
-      const w = col('workorder').find((x) => x.parent_work_order_id === DEMO_WO_ID && x.work_order_no === DEMO_NO + '-' + (i + 1));
-      const k = w && col('board_card').find((c) => c.work_order_id === w._id);
-      if (!k) return;
-      const son = Math.max(...w.steps.map((x) => x.sequence));
-      try {
-        // tamamı bittiyse kart bölünmez, bütün olarak son adıma taşınır
-        const id = p.biten >= Number(k.quantity)
-          ? (B('card_move', { card_id: k._id, target_step_sequence: son, divergence_explanation: 'Demo: tamamı bitti' }), k._id)
-          : B('card_split', { card_id: k._id, split_qty: p.biten, target_step_sequence: son }).new_card._id;
-        B('card_status_toggle', { card_id: id, status: 'hazir' });
-      } catch (e) { console.warn('[demo]', w.work_order_no, e); }
-    });
-    console.log('[PlanFlow tek sayfa] montaj demosu kuruldu: ' + DEMO_NO + ' · ' + tanim.kod + ' × ' + tanim.adet + ', ' + tanim.parcalar.length + ' alt iş emri (#/akis-tahtasi/' + DEMO_WO_ID + ')');
-    return true;
-  }
-  window.__pfDemoYenile = () => { demoKur(true); kirlet('workorder', 'board_card', 'board_event', 'order'); return kaydetSimdi().then(() => location.reload()); };
-
-  // Ekranın sol alt köşesinde her sayfada: "Test verisini sıfırla" (2026-12-09)
-  function sifirlaDugmesiKur() {
-    if (document.getElementById('pf-sifirla')) return;
-    const d = document.createElement('button');
-    d.id = 'pf-sifirla';
-    d.type = 'button';
-    d.textContent = '⟲ Test verisini sıfırla';
-    d.title = 'Bütün değişiklikleri siler, test verisini ve montaj demosunu (WO-2026-DEMO) ilk haline döndürür';
-    Object.assign(d.style, { position: 'fixed', left: '12px', bottom: '12px', zIndex: 2147483000, padding: '7px 12px', borderRadius: '8px',
-      border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#B91C1C', font: '600 12px system-ui, sans-serif', cursor: 'pointer',
-      boxShadow: '0 2px 8px rgba(0,0,0,.12)', opacity: '0.85' });
-    d.onmouseenter = () => { d.style.opacity = '1'; };
-    d.onmouseleave = () => { d.style.opacity = '0.85'; };
-    d.onclick = () => {
-      if (!window.confirm('Test verisi sıfırlansın mı?\n\nOluşturduğun siparişler, iş emirleri ve kart hareketleri silinir; veri ilk haline döner ve montaj demosu (WO-2026-DEMO) baştan kurulur.')) return;
-      d.disabled = true; d.textContent = 'Sıfırlanıyor…';
-      clearTimeout(kayitZamanlayici); kayitZamanlayici = null;
-      window.__pfSifirla();
-    };
-    document.body.appendChild(d);
-  }
-  sayfaHazir.then(sifirlaDugmesiKur);
 
   console.log('[PlanFlow tek sayfa] sunucusuz mod hazır.', Object.keys(db).length, 'koleksiyon,', (db.workorder || []).length, 'iş emri');
 })();
