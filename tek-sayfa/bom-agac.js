@@ -45,7 +45,8 @@ window.__pfAgacKur = function (siparis) {
     // 2) Kalem notundaki "Öğe No: 1.2.1" satırından ağaç (v5.5 console kodu bu satırı yazar).
     //    Her ürün/dosya için çalışır. Kalemlerin en az %80'inde Öğe No olmalı ve en az biri alt kalem (noktalı) olmalı.
     var ogeOku = function (x) {
-        var m = /(?:^|\n)\s*[ÖO][ğg]e\s*No\s*[:.]\s*(\d+(?:\.\d+)*)\.?\s*(?:\n|$)/i.exec(String((x && x.notes) || ""));
+        // Not tek satıra düşmüş olabilir ("Öğe No: 1.1 Birim Miktar ..."), satır sonu şart değil.
+        var m = /(?:^|\s)[ÖO][ğg]e\s*No\s*[:.]\s*(\d+(?:\.\d+)*)\.?(?=\s|$)/i.exec(String((x && x.notes) || ""));
         return m ? m[1] : null;
     };
     var ogeler = kalemler.map(ogeOku);

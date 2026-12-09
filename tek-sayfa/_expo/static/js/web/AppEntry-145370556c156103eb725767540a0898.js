@@ -363037,7 +363037,7 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                     customer_wo_no: null
                 };
                 N?._id && (r.order_id = N._id),
-                k(r)
+                k(!N?._id && window.__pfSiparisSablonGonder ? window.__pfSiparisSablonGonder(r) : r) /* pf-sablon */
             }
         }
           , he = (D.map(e => ({
@@ -363143,7 +363143,7 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                             children: (0,
                             f.jsxs)("div", {
                                 className: "no-body-inner",
-                                children: [!N && (0,
+                                children: [!N && window.__pfSiparisSablonPanel ? window.__pfSiparisSablonPanel({ T: f, z: z, setZ: w, P: P, setP: E }) : null /* pf-sablon */, !N && (0,
                                 f.jsxs)("div", {
                                     className: "no-pdf-zone",
                                     onClick: () => W.current?.click(),
@@ -364213,11 +364213,11 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                 // grubun (yol[k]) son satırı mı: k'dan aşağı her adım son çocuk ve satırın açık alt grubu yok
                 var son = !acikCocuk;
                 for (var m = k; son && m < sv; m++) son = sonCocuk(yol[m], m + 1 < sv ? yol[m + 1] : i);
-                // grubun son satırında çizgi ve kıvrım çizilmez
+                // grubun son satırında dikey çizgi aşağı uzamaz (yalnız kıvrım kalır)
                 if (!son) z.push(cizgi(k, "pf-zincir-tam"));
             }
-            var sonSatir = !acikCocuk && sv > 0 && sonCocuk(yol[sv - 1], i);
-            if (sv > 0 && !sonSatir) z.push(cizgi(sv - 1, "pf-zincir-kavis"));
+            // her alt satır (grubun sonuncusu dahil) üstten gelen çizgiye kıvrımla bağlanır; son satırda çizgi kıvrımla biter
+            if (sv > 0) z.push(cizgi(sv - 1, "pf-zincir-kavis"));
             if (acikCocuk) z.push(cizgi(sv, "pf-zincir-bas"));
             return z;
         };
@@ -364378,7 +364378,7 @@ __d(function(g, _r, _i, a, _m, _e, d) {
             high: "Y\xfcksek",
             urgent: "Acil"
         }[e] || e)
-          , ie = ['approved', 'in_production', 'partial_shipped', 'Onayland\u0131', '\xdcretimde'].includes(A.status)
+          , ie = !0 /* sipariş onay kontrolü kaldırıldı (2026-12-09) */
           , oe = e => {
             B(e);
             const n = e.planned_quantity || 0
@@ -364538,7 +364538,7 @@ __d(function(g, _r, _i, a, _m, _e, d) {
                             }), (0,
                             j.jsxs)("div", {
                                 className: "ovm-header-actions",
-                                children: [A.pdf_filename ? (0,
+                                children: [window.__pfSiparisSablonDugme ? window.__pfSiparisSablonDugme(A, j) : null /* pf-sablon */, A.pdf_filename ? (0,
                                 j.jsxs)("button", {
                                     type: "button",
                                     className: "ovm-action-btn outline",
@@ -512524,6 +512524,9 @@ __d(function(g, _r, i, _a, m, _e, d) {
         h.useAppSelector)(e => e.workorder?.workOrders ?? S)
           , pfDispatch = (0,
         h.useAppDispatch)()
+          , pfMontaj = (0,
+        h.useAppSelector)(e => e.board?.byWoId?.[xe]?.metrics?.pf_montaj?.[de] ?? null)
+          , pfMontajCtx = { T, dispatch: pfDispatch, eylem: _r(1709), woId: xe, seq: de }
           , pfWoIste = (0,
         t.useEffect)( () => {
             if (!document.getElementById('pf-birlesen-stil')) {
@@ -512538,7 +512541,7 @@ __d(function(g, _r, i, _a, m, _e, d) {
             }
         }, [xe])
           , pfBir = (0,
-        t.useMemo)( () => pfWoList.filter(w => w && !w.is_deleted && xe && String(w.parent_work_order_id || '') === xe).sort( (a, b) => String(a.work_order_no || '').localeCompare(String(b.work_order_no || ''), 'tr', { numeric: !0 })), [pfWoList, xe])
+        t.useMemo)( () => pfWoList.filter(w => w && !w.is_deleted && xe && String(w.parent_work_order_id || '') === xe && Number(w.parent_step_sequence ?? G) === de).sort( (a, b) => String(a.work_order_no || '').localeCompare(String(b.work_order_no || ''), 'tr', { numeric: !0 })), [pfWoList, xe, de, G])
           , pfDurumRenk = { 'Tamamland\u0131': '#10B981', '\xdcretimde': '#8B5CF6', 'Planlamada': '#94A3B8' }
           , pfOran = w => null != w.pf_genel ? Math.max(0, Math.min(1, Number(w.pf_genel) || 0)) : 'Tamamland\u0131' === w.status ? 1 : Math.max(0, Math.min(1, Math.max(Number(w.completed_quantity) || 0, Number(w.pf_uretilen) || 0) / (Number(w.planned_quantity ?? w.quantity) || 1)))
           , pfCubuk = (oran, yuk) => (0,
@@ -513201,7 +513204,7 @@ __d(function(g, _r, i, _a, m, _e, d) {
                       , s = n.filter(e => e.is_fire).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')))
                       , kq = n.filter(e => e.kalite_karti && !e.is_fire).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')))
                       , kr = (pfTum || []).filter(e => e && e.kalite_karti && !e.is_fire && Number(e.step_sequence) !== de && Number(e.source_step_sequence ?? e.step_sequence) === de && (pfAdimlar || []).some(t => Number(t.sequence) === Number(e.step_sequence) && ['quality', 'kalite'].includes(String(t.type || '').toLowerCase()))).sort( (e, t) => String(e.created_at || '').localeCompare(String(t.created_at || '')));
-                    if (0 === e.length && 0 === s.length && 0 === kq.length && 0 === kr.length && !ge && !(pfBir.length && 0 === (pfTum || []).length && de === G))
+                    if (0 === e.length && 0 === s.length && 0 === kq.length && 0 === kr.length && !ge && !(pfBir.length && 0 === (pfTum || []).length && de === G) && !pfMontaj)
                         return (0,
                         T.jsx)(r.default, {
                             style: W.emptyText,
@@ -513228,8 +513231,15 @@ __d(function(g, _r, i, _a, m, _e, d) {
                         highlightedPartiId: re,
                         onPartiHighlight: le
                     }, e._id)
-                      , c = e => pfBir.length ? (0,
-                    T.jsxs)("div", { className: "pf-kart-sarici", style: { position: "relative" }, children: [__pfC(e), pfButon] }, e._id) : __pfC(e)
+                      , c = e => {
+                        const pfEk = window.__pfMontajKartEki ? window.__pfMontajKartEki(e, pfMontajCtx) : null
+                          , pfRozet = pfBir.length ? pfButon : null;
+                        const pfGovde = pfRozet ? (0,
+                        T.jsxs)("div", { className: "pf-kart-sarici", style: { position: "relative" }, children: [__pfC(e), pfRozet] }, 'kart') : __pfC(e);
+                        return pfEk ? (0,
+                        T.jsxs)("div", { className: "pf-kart-ekli", children: [pfGovde, pfEk] }, e._id) : pfRozet ? (0,
+                        T.jsx)("div", { children: pfGovde }, e._id) : pfGovde
+                    }
                       , pfRef = e => {
                         const t = (pfAdimlar || []).find(t => Number(t.sequence) === Number(e.step_sequence))
                           , o = t ? (0,
@@ -513346,7 +513356,7 @@ __d(function(g, _r, i, _a, m, _e, d) {
                     ;
                     return (0,
                     T.jsxs)(T.Fragment, {
-                        children: [pfListe, 0 === (pfTum || []).length && de === G ? pfBirlesen : null, u('TAMAMLANDI', t, 'hazir', 'green'), u('\xdcRET\u0130MDE', l, 'devam', 'violet'), u('\xdcRET\u0130ME HAZIR', a, 'bekliyor', 'gray'), kq.length + kr.length > 0 ? (0,
+                        children: [pfListe, pfMontaj && window.__pfMontajSerit ? window.__pfMontajSerit(pfMontaj, pfMontajCtx) : null, 0 === n.filter(x => !x.is_link).length ? pfBirlesen : null, u('TAMAMLANDI', t, 'hazir', 'green'), u('\xdcRET\u0130MDE', l, 'devam', 'violet'), u('\xdcRET\u0130ME HAZIR', a, 'bekliyor', 'gray'), kq.length + kr.length > 0 ? (0,
                         T.jsxs)(o.default, {
                             style: W.sectionWrap,
                             dataSet: {
@@ -514599,7 +514609,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
             Date.now() - ft.current < 350 || a?.()
         }
         , [a])
-          , bt = 'hazirlik' !== e.category && !_e && !pe && !!n
+          , bt = 'hazirlik' !== e.category && !_e && !pe && !!n && !e.pf_kilit /* pf-kilit */
           , wt = c.Gesture.Tap().numberOfTaps(1).maxDuration(300).maxDistance(16).onEnd((function({_worklet_16083668974013_init_data: e, selectMode: t, onToggleSelect: a, isFire: r, runOnJS: n, leftDotGate: o, onToggleStatus: l, onPress: s, guardedPress: u}) {
             const c = function(e, c) {
                 c && (t && a && !r ? n(a)() : o && e.x <= 34 ? n(l)() : s && n(u)())
@@ -514676,7 +514686,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
             withSpring: _.withSpring,
             withTiming: _.withTiming
         })
-          , Tt = c.Gesture.Pan().minDistance(8).enabled(!_e && !pe && !ue).onStart(e => {
+          , Tt = c.Gesture.Pan().minDistance(8).enabled(!_e && !pe && !ue && !e.pf_kilit /* pf-kilit */).onStart(e => {
             (0,
             _.runOnJS)(ct)(e.absoluteX - e.x, e.absoluteY - e.y),
             tt.value = 1,
@@ -514944,7 +514954,7 @@ __d(function(g, _r, i, _a, _m, _e2, d) {
             runOnJS: _.runOnJS,
             drag: He
         })),
-        _e || pe ? wt : c.Gesture.Simultaneous(wt, Tt));
+        _e || pe || e.pf_kilit /* pf-kilit */ ? wt : c.Gesture.Simultaneous(wt, Tt));
         (0,
         _.useAnimatedStyle)((function({_worklet_15537092928391_init_data: e, swipeArmed: t, swipeX: a, swipeY: r}) {
             const n = () => ({
@@ -519375,8 +519385,9 @@ __d(function(g, r, _i, _a, m, _e, d) {
             E.jsxs)(E.Fragment, {
                 children: [!ne && q.canDeleteCard ? (0,
                 E.jsx)(o.default, {
-                    onPress: z,
-                    style: D.btnDelete,
+                    onPress: G.pf_kilit ? void 0 : z,
+                    disabled: !!G.pf_kilit, /* pf-kilit */
+                    style: [D.btnDelete, G.pf_kilit ? { opacity: .45, cursor: 'not-allowed' } : null],
                     children: (0,
                     E.jsx)(i.default, {
                         style: D.btnDeleteText,
@@ -519534,7 +519545,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
                         children: "Atama"
                     }), (0,
                     E.jsxs)(a.default, {
-                        style: D.atamaSatir,
+                        style: G.pf_kilit ? [D.atamaSatir, { opacity: .45, pointerEvents: 'none', cursor: 'not-allowed' }] : D.atamaSatir, /* pf-kilit */
                         children: [U ? (0,
                         E.jsxs)(a.default, {
                             style: D.atamaAlan,
@@ -519546,7 +519557,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
                             E.jsx)(j.NativeSelect, {
                                 value: G.machine_id || '',
                                 placeholder: "Tezgah ara / se\xe7",
-                                onChange: e => I.editCard(G._id, {
+                                onChange: e => G.pf_kilit ? void 0 : I.editCard(G._id, { /* pf-kilit */
                                     machine_id: e ?? ''
                                 }),
                                 groups: [{
@@ -519568,7 +519579,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
                             E.jsx)(j.NativeSelect, {
                                 value: G.operator_id || '',
                                 placeholder: "Ki\u015fi ara / se\xe7",
-                                onChange: e => I.editCard(G._id, {
+                                onChange: e => G.pf_kilit ? void 0 : I.editCard(G._id, { /* pf-kilit */
                                     operator_id: e ?? ''
                                 }),
                                 options: [{
@@ -519593,7 +519604,7 @@ __d(function(g, r, _i, _a, m, _e, d) {
                         style: D.actionsGrid,
                         children: ce.map(e => (0,
                         E.jsx)(v, {
-                            ...e
+                            ...e, ...(G.pf_kilit ? { primary: !1, onPress: void 0, disabled: !0, hint: '\ud83d\udd12 kilitli \xb7 ' + (G.pf_kilit.ust_work_order_no || '\xfcst i\u015f emri') } : {}) /* pf-kilit */
                         }, e.id))
                     }), null !== kg ? (0,
                     E.jsxs)(a.default, {
@@ -519797,10 +519808,11 @@ __d(function(g, r, _i, _a, m, _e, d) {
             children: t
         })]
     })
-      , v = ({icon: e, label: t, hint: n, primary: l, onPress: s}) => (0,
+      , v = ({icon: e, label: t, hint: n, primary: l, onPress: s, disabled: pfK}) => (0,
     E.jsxs)(o.default, {
         onPress: s,
-        style: [D.actionBtn, l ? D.actionBtnPrimary : null],
+        disabled: !!pfK, /* pf-kilit */
+        style: [D.actionBtn, l ? D.actionBtnPrimary : null, pfK ? { opacity: .45, cursor: 'not-allowed' } : null],
         children: [(0,
         E.jsx)(a.default, {
             style: [D.actionIcon, l ? D.actionIconPrimary : null],
